@@ -48,6 +48,7 @@ const API_URL = process.env.REACT_APP_BACKEND_URL || FALLBACK_LOCAL_API;
 
 const api = axios.create({
   baseURL: API_URL,
+  timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true
 });
@@ -299,24 +300,11 @@ function App() {
       await api.post('/api/auth/logout');
     } catch (err) {
       console.error('Logout API call failed:', err);
-    }
-    localStorage.removeItem('token');
-    setUser(null);
-    addToast('Signed out', 'See you next time!', '');
-  };
-
-  const sandboxLogin = async (role = 'admin', customEmail = null) => {
-    try {
-      const response = await api.post('/api/auth/sandbox-login', { role, email: customEmail });
-      localStorage.setItem('token', response.data.access_token);
-      setInMemoryToken(response.data.access_token);
-      setUser(response.data.user);
-      addToast('⚡ Sandbox Login Active', `Signed in as ${response.data.user.first_name} (${response.data.user.email})`, 'success');
-      return { success: true, user: response.data.user };
-    } catch (error) {
-      const message = error.response?.data?.detail || 'Sandbox login failed';
-      addToast('Sandbox Login Error', message, 'error');
-      return { success: false, error: message };
+    } finally {
+      localStorage.removeItem('token');
+      setInMemoryToken('');
+      setUser(null);
+      addToast('Signed out', 'See you next time!', '');
     }
   };
 
@@ -328,16 +316,22 @@ function App() {
     const checkAuth = async () => {
       try {
         const urlParams = new URLSearchParams(window.location.search);
-        const queryToken = urlParams.get('token');
+        const queryToken = urlParams.get('mode') === 'reset' ? null : urlParams.get('token');
         const isEmbedRoute = window.location.pathname.startsWith('/embed/');
-        const activeToken = queryToken || localStorage.getItem('token') || (isEmbedRoute ? 'agency_admin_master' : '');
-        if (activeToken) {
-          setInMemoryToken(activeToken);
+        if (queryToken) {
+          setInMemoryToken(queryToken);
           try {
-            localStorage.setItem('token', activeToken);
+            localStorage.setItem('token', queryToken);
           } catch (e) {}
+        } else {
+          const storedToken = localStorage.getItem('token');
+          if (storedToken) {
+            setInMemoryToken(storedToken);
+          } else if (isEmbedRoute) {
+            setInMemoryToken('agency_admin_master');
+          }
         }
-        const response = await api.get('/api/auth/me');
+        const response = await api.get('/api/auth/me', { timeout: 8000 });
         setUser(response.data);
       } catch (error) {
         if (window.location.pathname.startsWith('/embed/')) {
@@ -352,9 +346,11 @@ function App() {
           });
         } else {
           setUser(null);
-          try {
-            localStorage.removeItem('token');
-          } catch (e) {}
+          if (error.response?.status === 401) {
+            try {
+              localStorage.removeItem('token');
+            } catch (e) {}
+          }
         }
       } finally {
         setLoading(false);
@@ -363,19 +359,22 @@ function App() {
     checkAuth();
   }, []);
 
-  if (loading) {
-    return (
-      <div className="loading-screen">
-        <div className="loading-logo">INTER<span>MAVEN</span></div>
-        <div className="loading-spinner"></div>
-      </div>
-    );
-  }
+  const renderProtected = (element) => {
+    if (loading) {
+      return (
+        <div className="loading-screen">
+          <div className="loading-logo">INTER<span>MAVEN</span></div>
+          <div className="loading-spinner"></div>
+        </div>
+      );
+    }
+    return user ? element : <Navigate to="/auth" />;
+  };
 
   return (
     <RegionProvider>
     <CmsProvider portal="business">
-    <AuthContext.Provider value={{ user, login, register, logout, sandboxLogin, updateUser }}>
+    <AuthContext.Provider value={{ user, login, register, logout, updateUser }}>
       <ToastContext.Provider value={{ addToast }}>
         <Router>
           <SEORouteListener />
@@ -383,7 +382,7 @@ function App() {
             {/* Admin SEO Direct Route */}
             <Route
               path="/admin/seo"
-              element={user ? <Dashboard initialPanel="seo" /> : <Navigate to="/auth" />}
+              element={renderProtected(<Dashboard initialPanel="seo" />)}
             />
             {/* Embed App Route */}
             <Route 
@@ -400,7 +399,7 @@ function App() {
             {/* Dashboard Route */}
             <Route 
               path="/dashboard/*" 
-              element={user ? <Dashboard /> : <Navigate to="/auth" />} 
+              element={renderProtected(<Dashboard />)}
             />
             
             {/* Auth Route - shows modal over home page */}

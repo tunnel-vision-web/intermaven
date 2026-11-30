@@ -179,6 +179,30 @@
   pointer-events: none;
 }
 
+.form-input-icon.password-field .form-input {
+  padding-right: 42px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--mu);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s;
+}
+
+.password-toggle:hover {
+  color: var(--tx);
+}
+
 .form-select {
   width: 100%;
   background: var(--bg3);

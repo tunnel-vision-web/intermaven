@@ -8,7 +8,7 @@ import httpx
 
 from config import db
 from schemas import (
-    UserCreate, UserLogin, UserResponse, TokenResponse, SandboxLogin,
+    UserCreate, UserLogin, UserResponse, TokenResponse,
     ForgotPasswordRequest, ResetPasswordRequest, ChangePasswordRequest,
 )
 from utils import create_access_token, get_current_user, serialize_user, get_password_hash, verify_password, get_system_settings, get_plan_credits
@@ -73,11 +73,11 @@ async def register(user_data: UserCreate, request: Request, response: Response):
     hashed_password = get_password_hash(user_data.password)
     resolved_persona = user_data.persona or ("founder" if user_data.portal == "business" else "creator")
     new_user = {
-        "email": user_data.email.lower(),
+        "email": user_data.email.lower().strip(),
         "password": hashed_password,
-        "first_name": user_data.first_name,
-        "last_name": user_data.last_name,
-        "phone": user_data.phone,
+        "first_name": user_data.first_name.strip(),
+        "last_name": (user_data.last_name or "").strip(),
+        "phone": (user_data.phone or "").strip(),
         "plan": "free",
         "credits": get_plan_credits("free"),
         "apps": ["brandkit", "musicbio", "social", "syncpitch", "bizpitch"],
@@ -89,7 +89,11 @@ async def register(user_data: UserCreate, request: Request, response: Response):
         "bio": "",
         "channels": {"email": True, "whatsapp": True, "sms": False, "push": False},
         "ai_runs": 0,
-        "created_at": datetime.now(timezone.utc)
+        "terms_accepted": bool(user_data.terms_accepted),
+        "privacy_accepted": bool(user_data.privacy_accepted),
+        "refund_accepted": bool(user_data.refund_accepted),
+        "legal_consent_at": datetime.now(timezone.utc),
+        "created_at": datetime.now(timezone.utc),
     }
 
     result = db.users.insert_one(new_user)
@@ -127,119 +131,17 @@ async def register(user_data: UserCreate, request: Request, response: Response):
     )
 
 
-@router.post("/sandbox-login", response_model=TokenResponse)
-async def sandbox_login(data: SandboxLogin = SandboxLogin(), request: Request = None, response: Response = None):
-    if db is None:
-        raise HTTPException(status_code=503, detail="Database unavailable.")
-
-    role = (data.role if data and data.role else "admin").lower()
-
-    sandbox_presets = {
-        "admin": {
-            "email": "admin.sandbox@intermaven.io",
-            "first_name": "Sandbox",
-            "last_name": "SuperAdmin",
-            "phone": "+254700000000",
-            "plan": "pro",
-            "credits": 10000,
-            "portal": "business",
-            "admin_role": "super_admin",
-            "apps": ["brandkit", "musicbio", "social", "syncpitch", "bizpitch", "epk", "distro", "hosting", "pos", "crm", "admin"],
-        },
-        "music": {
-            "email": "artist.sandbox@intermaven.io",
-            "first_name": "Sandbox",
-            "last_name": "Artist",
-            "phone": "+254711111111",
-            "plan": "pro",
-            "credits": 5000,
-            "portal": "music",
-            "admin_role": "",
-            "apps": ["brandkit", "musicbio", "social", "syncpitch", "bizpitch", "epk", "distro"],
-        },
-        "business": {
-            "email": "biz.sandbox@intermaven.io",
-            "first_name": "Sandbox",
-            "last_name": "Executive",
-            "phone": "+15550001122",
-            "plan": "pro",
-            "credits": 5000,
-            "portal": "business",
-            "admin_role": "",
-            "apps": ["brandkit", "bizpitch", "social", "crm", "hosting", "pos"],
-        }
-    }
-
-    preset = sandbox_presets.get(role, sandbox_presets["admin"])
-    target_email = (data.email.lower() if data and data.email else preset["email"])
-
-    user = db.users.find_one({"email": target_email})
-    if not user:
-        new_user = {
-            "email": target_email,
-            "password": get_password_hash("sandbox123"),
-            "first_name": preset["first_name"],
-            "last_name": preset["last_name"],
-            "phone": preset["phone"],
-            "plan": preset["plan"],
-            "credits": preset["credits"],
-            "apps": preset["apps"],
-            "portal": preset["portal"],
-            "admin_role": preset.get("admin_role", ""),
-            "brand_name": "Sandbox Brand",
-            "bio": "Build-phase sandbox account for testing and development.",
-            "channels": {"email": True, "whatsapp": True, "sms": True, "push": True},
-            "ai_runs": 0,
-            "is_sandbox": True,
-            "created_at": datetime.now(timezone.utc)
-        }
-        res = db.users.insert_one(new_user)
-        new_user["_id"] = res.inserted_id
-        user = new_user
-
-    access_token = create_access_token(data={"sub": str(user["_id"])})
-
-    cookie_domain = os.getenv("COOKIE_DOMAIN", ".tunemavens.com")
-    host = request.headers.get("host", "") if request else ""
-    if "localhost" in host or "127.0.0.1" in host or not host:
-        cookie_domain = None
-
-    if response:
-        response.set_cookie(
-            key="access_token",
-            value=access_token,
-            httponly=True,
-            max_age=15 * 24 * 60 * 60,
-            domain=cookie_domain,
-            samesite="lax",
-            secure=True if cookie_domain else False
-        )
-
-    return TokenResponse(
-        access_token=access_token,
-        user=UserResponse(**serialize_user(user))
-    )
-
-
 @router.post("/login", response_model=TokenResponse)
 async def login(user_data: UserLogin, request: Request, response: Response):
     if db is None:
         raise HTTPException(status_code=503, detail="Database unavailable. Check MONGO_URL and Atlas IP whitelist.")
 
-    user = db.users.find_one({"email": user_data.email.lower()})
-    if not user or not verify_password(user_data.password, user["password"]):
-        # Sandbox fallback during build phase
-        is_sandbox_attempt = (
-            user_data.password in ["sandbox", "demo", "admin", "12345678", "password", "sandbox123"] or
-            "sandbox" in user_data.email.lower() or
-            os.getenv("SANDBOX_MODE", "true").lower() == "true"
-        )
-        if is_sandbox_attempt:
-            role = "admin" if ("admin" in user_data.email.lower() or "admin" in user_data.password.lower()) else "music"
-            return await sandbox_login(SandboxLogin(role=role, email=user_data.email), request, response)
-
+    user = db.users.find_one({"email": user_data.email.lower().strip()})
+    stored_hash = (user.get("password") or user.get("password_hash")) if user else None
+    if not user or not stored_hash or not verify_password(user_data.password, stored_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
+    db.users.update_one({"_id": user["_id"]}, {"$unset": {"logged_out_at": ""}})
     access_token = create_access_token(data={"sub": str(user["_id"])})
 
     cookie_domain = os.getenv("COOKIE_DOMAIN", ".tunemavens.com")
@@ -265,18 +167,47 @@ async def login(user_data: UserLogin, request: Request, response: Response):
 
 @router.post("/logout")
 async def logout(request: Request, response: Response):
+    # Server-side session revocation if a valid token/cookie was presented
+    try:
+        token = request.cookies.get("access_token")
+        if not token:
+            auth_header = request.headers.get("Authorization", "")
+            if auth_header.startswith("Bearer "):
+                token = auth_header.split(" ", 1)[1]
+        if token and db is not None:
+            from jose import jwt
+            from bson import ObjectId
+            from config import JWT_SECRET, JWT_ALGORITHM
+            payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+            user_id = payload.get("sub")
+            if user_id:
+                db.users.update_one(
+                    {"_id": ObjectId(user_id)},
+                    {"$set": {"logged_out_at": datetime.now(timezone.utc)}},
+                )
+                db.oauth_codes.delete_many({"user_id": ObjectId(user_id)})
+    except Exception:
+        pass
+
     cookie_domain = os.getenv("COOKIE_DOMAIN", ".tunemavens.com")
     host = request.headers.get("host", "")
-    if "localhost" in host or "127.0.0.1" in host:
-        cookie_domain = None
+    is_local = "localhost" in host or "127.0.0.1" in host
+    domains_to_clear = {None}
+    if not is_local:
+        if cookie_domain:
+            domains_to_clear.add(cookie_domain)
+        domains_to_clear.add(".intermaven.io")
+        domains_to_clear.add(".tunemavens.com")
 
-    response.delete_cookie(
-        key="access_token",
-        domain=cookie_domain,
-        httponly=True,
-        samesite="lax",
-        secure=True if cookie_domain else False
-    )
+    for dom in domains_to_clear:
+        response.delete_cookie(
+            key="access_token",
+            domain=dom,
+            path="/",
+            httponly=True,
+            samesite="lax",
+            secure=True if dom else False,
+        )
     return {"success": True, "message": "Logged out successfully"}
 
 
@@ -351,9 +282,15 @@ async def reset_password(payload: ResetPasswordRequest):
         db.password_resets.update_one({"_id": token_doc["_id"]}, {"$set": {"used": True}})
         raise HTTPException(status_code=400, detail="Reset token has expired. Please request a new one.")
 
+    new_hash = get_password_hash(payload.new_password)
+    target_user = db.users.find_one({"_id": token_doc["user_id"]})
+    update_fields = {"password": new_hash, "updated_at": now}
+    if target_user and "password_hash" in target_user:
+        update_fields["password_hash"] = new_hash
+
     db.users.update_one(
         {"_id": token_doc["user_id"]},
-        {"$set": {"password": get_password_hash(payload.new_password), "updated_at": now}},
+        {"$set": update_fields},
     )
     db.password_resets.update_one(
         {"_id": token_doc["_id"]},
@@ -367,11 +304,17 @@ async def change_password(payload: ChangePasswordRequest, current_user: dict = D
     if db is None:
         raise HTTPException(status_code=503, detail="Database unavailable.")
 
-    if not verify_password(payload.current_password, current_user["password"]):
+    stored_hash = current_user.get("password") or current_user.get("password_hash")
+    if not stored_hash or not verify_password(payload.current_password, stored_hash):
         raise HTTPException(status_code=400, detail="Current password is incorrect.")
+
+    new_hash = get_password_hash(payload.new_password)
+    update_fields = {"password": new_hash, "updated_at": datetime.now(timezone.utc)}
+    if "password_hash" in current_user:
+        update_fields["password_hash"] = new_hash
 
     db.users.update_one(
         {"_id": current_user["_id"]},
-        {"$set": {"password": get_password_hash(payload.new_password), "updated_at": datetime.now(timezone.utc)}},
+        {"$set": update_fields},
     )
     return {"success": True, "message": "Password updated successfully."}

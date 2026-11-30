@@ -10,14 +10,13 @@ class UserCreate(BaseModel):
     portal: Optional[str] = "music"
     persona: Optional[str] = None
     secondary_personas: Optional[List[str]] = None
+    terms_accepted: Optional[bool] = True
+    privacy_accepted: Optional[bool] = True
+    refund_accepted: Optional[bool] = True
 
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
-
-class SandboxLogin(BaseModel):
-    role: Optional[str] = "admin"
-    email: Optional[str] = None
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr

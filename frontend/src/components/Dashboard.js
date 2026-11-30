@@ -6,7 +6,7 @@ import {
   Palette, Music, Share2, Film, Presentation, Bell,
   TrendingUp, Download, Upload, BarChart3, DollarSign, UserPlus,
   BookOpen, Sparkles, Library, ShoppingBag, Plug, Smartphone, Receipt,
-  Activity, Globe, Shield
+  Activity, Globe, Shield, Eye, EyeOff
 } from 'lucide-react';
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -75,12 +75,16 @@ function Dashboard({ initialPanel = 'overview' }) {
   const [collapsed, setCollapsed] = useState(false);
   const [openCategories, setOpenCategories] = useState({
     apps: true,
-    tools: true,
-    admin: true,
+    tools: false,
+    admin: false,
   });
   const toggleCategory = (cat) =>
     setOpenCategories((prev) => ({ ...prev, [cat]: !prev[cat] }));
   const [settingsTab, setSettingsTab] = useState('profile');
+  const [showProfilePassword, setShowProfilePassword] = useState(false);
+  const [billingNotice, setBillingNotice] = useState(null);
+  const [billingTransactions, setBillingTransactions] = useState([]);
+  const [billingBusy, setBillingBusy] = useState(false);
 
   // Notifications & Top-Right Menu State
   const [notifications, setNotifications] = useState([]);
@@ -151,6 +155,87 @@ function Dashboard({ initialPanel = 'overview' }) {
     handleResize();
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // Verify payment return (?payment=success&ref=... or ?payment=cancelled)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paymentState = params.get('payment');
+    const ref = params.get('ref');
+    const sessionId = params.get('session_id');
+    if (!paymentState) return;
+
+    const cleanUrl = window.location.pathname;
+    if (paymentState === 'cancelled') {
+      setBillingNotice({ type: 'error', text: 'Checkout was cancelled. No charge was made.' });
+      setActivePanel('settings');
+      setSettingsTab('billing');
+      window.history.replaceState({}, '', cleanUrl);
+      return;
+    }
+
+    if (paymentState === 'success' && ref) {
+      (async () => {
+        try {
+          const qs = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : '';
+          const verifyRes = await api.get(`/api/payments/verify/${encodeURIComponent(ref)}${qs}`);
+          if (verifyRes.data?.status === 'completed') {
+            const meRes = await api.get('/api/auth/me');
+            updateUser(meRes.data);
+            setBillingNotice({
+              type: 'success',
+              text: `Payment confirmed! Your ${verifyRes.data.plan} pack is active (+${verifyRes.data.credits_added} credits).`,
+            });
+          } else {
+            setBillingNotice({
+              type: 'info',
+              text: 'Payment is still confirming. Your credits will appear as soon as it settles.',
+            });
+          }
+        } catch (err) {
+          setBillingNotice({
+            type: 'error',
+            text: err.response?.data?.detail || 'Unable to verify payment status.',
+          });
+        } finally {
+          setActivePanel('settings');
+          setSettingsTab('billing');
+          window.history.replaceState({}, '', cleanUrl);
+        }
+      })();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (activePanel === 'settings' && settingsTab === 'billing') {
+      api.get('/api/payments/transactions')
+        .then((res) => setBillingTransactions(res.data?.transactions || []))
+        .catch(() => {});
+    }
+  }, [activePanel, settingsTab]);
+
+  const handleBillingCheckout = async (planId) => {
+    setBillingBusy(true);
+    setBillingNotice(null);
+    try {
+      const res = await api.post('/api/payments/initiate', {
+        plan: planId,
+        callback_url: window.location.origin + '/dashboard',
+      });
+      if (res.data?.success && res.data?.redirect_url) {
+        window.location.href = res.data.redirect_url;
+      } else {
+        setBillingNotice({ type: 'error', text: 'Unable to start checkout session.' });
+      }
+    } catch (err) {
+      setBillingNotice({
+        type: 'error',
+        text: err.response?.data?.detail || 'Payment gateway is currently unavailable.',
+      });
+    } finally {
+      setBillingBusy(false);
+    }
+  };
 
   // Fetch notifications
   const fetchNotifications = async () => {
@@ -1528,13 +1613,23 @@ function Dashboard({ initialPanel = 'overview' }) {
                     <h4 style={{ marginBottom: '16px', fontSize: '16px', color: '#f1f5f9' }}>Change Password</h4>
                     <div style={{ maxWidth: '400px' }}>
                       <label style={{ display: 'block', marginBottom: '8px', color: '#94a3b8', fontSize: '14px' }}>New Password (leave blank to keep current)</label>
-                      <input 
-                        type="password" 
-                        placeholder="••••••••" 
-                        value={profileForm.password}
-                        onChange={(e) => setProfileForm(p => ({ ...p, password: e.target.value }))}
-                        style={{ width: '100%', padding: '12px', background: '#33415544', border: '1px solid #334155', borderRadius: '3px', color: '#e2e8f0' }} 
-                      />
+                      <div style={{ position: 'relative' }}>
+                        <input 
+                          type={showProfilePassword ? 'text' : 'password'} 
+                          placeholder="••••••••" 
+                          value={profileForm.password}
+                          onChange={(e) => setProfileForm(p => ({ ...p, password: e.target.value }))}
+                          style={{ width: '100%', padding: '12px 42px 12px 12px', background: '#33415544', border: '1px solid #334155', borderRadius: '3px', color: '#e2e8f0' }} 
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowProfilePassword(!showProfilePassword)}
+                          aria-label={showProfilePassword ? 'Hide password' : 'Show password'}
+                          style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '4px', display: 'inline-flex', alignItems: 'center' }}
+                        >
+                          {showProfilePassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
                     </div>
                   </div>
 
@@ -1549,31 +1644,89 @@ function Dashboard({ initialPanel = 'overview' }) {
 
               {settingsTab === 'billing' && (
                 <div>
-                  <h3 style={{ marginBottom: '20px', fontSize: '20px', color: '#f1f5f9' }}>Billing & Subscription</h3>
+                  <h3 style={{ marginBottom: '20px', fontSize: '20px', color: '#f1f5f9' }}>Billing &amp; Credits</h3>
+                  {billingNotice && (
+                    <div
+                      data-testid="billing-notice"
+                      style={{
+                        padding: '12px 14px',
+                        marginBottom: '18px',
+                        borderRadius: '6px',
+                        fontSize: '13px',
+                        backgroundColor:
+                          billingNotice.type === 'success'
+                            ? 'rgba(16,185,129,0.14)'
+                            : billingNotice.type === 'error'
+                            ? 'rgba(239,68,68,0.14)'
+                            : 'rgba(34,211,238,0.12)',
+                        border:
+                          billingNotice.type === 'success'
+                            ? '1px solid rgba(16,185,129,0.4)'
+                            : billingNotice.type === 'error'
+                            ? '1px solid rgba(239,68,68,0.4)'
+                            : '1px solid rgba(34,211,238,0.4)',
+                        color:
+                          billingNotice.type === 'success'
+                            ? '#34d399'
+                            : billingNotice.type === 'error'
+                            ? '#fca5a5'
+                            : '#bae6fd',
+                      }}
+                    >
+                      {billingNotice.text}
+                    </div>
+                  )}
                   <div style={{ backgroundColor: '#334155', borderRadius: '3px', padding: '24px', marginBottom: '24px', border: '1px solid #475569' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
                       <div>
                         <h4>Current Plan</h4>
-                        <p style={{ color: '#22d3ee', fontSize: '22px', fontWeight: 700 }}>{currentPlan.toUpperCase()}</p>
+                        <p style={{ color: '#22d3ee', fontSize: '22px', fontWeight: 700, margin: '4px 0' }}>{currentPlan.toUpperCase()}</p>
+                        <div style={{ fontSize: '13px', color: '#cbd5e1' }}>Available Balance: <strong>{(user?.credits ?? 0).toLocaleString()} credits</strong></div>
                       </div>
-                      <button style={{ backgroundColor: '#22d3ee', color: '#0f172a', border: 'none', padding: '10px 24px', borderRadius: '3px', fontWeight: 600, cursor: 'pointer' }}>
-                        Upgrade Plan
-                      </button>
+                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          disabled={billingBusy}
+                          onClick={() => handleBillingCheckout('creator')}
+                          style={{ backgroundColor: '#10b981', color: '#0f172a', border: 'none', padding: '10px 18px', borderRadius: '3px', fontWeight: 700, cursor: 'pointer' }}
+                        >
+                          {billingBusy ? 'Starting...' : 'Buy Creator Pack (+600)'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={billingBusy}
+                          onClick={() => handleBillingCheckout('pro')}
+                          style={{ backgroundColor: '#22d3ee', color: '#0f172a', border: 'none', padding: '10px 18px', borderRadius: '3px', fontWeight: 700, cursor: 'pointer' }}
+                        >
+                          {billingBusy ? 'Starting...' : 'Buy Pro Bundle (+2,500)'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate('/pricing')}
+                          style={{ backgroundColor: 'transparent', color: '#e2e8f0', border: '1px solid #64748b', padding: '10px 18px', borderRadius: '3px', fontWeight: 600, cursor: 'pointer' }}
+                        >
+                          Compare Plans →
+                        </button>
+                      </div>
                     </div>
                   </div>
                   <div style={{ marginBottom: '24px' }}>
-                    <h4 style={{ marginBottom: '12px', color: '#f1f5f9' }}>Payment Methods</h4>
+                    <h4 style={{ marginBottom: '12px', color: '#f1f5f9' }}>Supported Payment Methods</h4>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
                       <div style={{ backgroundColor: '#334155', borderRadius: '8px', padding: '20px', border: '1px solid #475569' }}>
-                        <div style={{ fontSize: '12px', fontWeight: 700, color: '#22d3ee', textTransform: 'uppercase', marginBottom: '6px' }}>Card / Bank (Stripe & PesaPal)</div>
-                        <p style={{ margin: '0 0 12px', color: '#e2e8f0' }}>Visa •••• 4242 (expires 12/28)</p>
-                        <button type="button" style={{ background: 'transparent', border: '1px solid #64748b', color: '#e2e8f0', padding: '8px 18px', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}>
-                          Update Card
+                        <div style={{ fontSize: '12px', fontWeight: 700, color: '#22d3ee', textTransform: 'uppercase', marginBottom: '6px' }}>Card &amp; Global Checkout (Stripe &amp; Pesapal)</div>
+                        <p style={{ margin: '0 0 12px', color: '#e2e8f0', fontSize: '13px' }}>Visa, Mastercard, Apple Pay, Google Pay &amp; PayPal processed securely at checkout.</p>
+                        <button
+                          type="button"
+                          onClick={() => navigate('/pricing')}
+                          style={{ background: 'transparent', border: '1px solid #64748b', color: '#e2e8f0', padding: '8px 18px', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}
+                        >
+                          View Regional Pricing
                         </button>
                       </div>
                       <div style={{ backgroundColor: '#334155', borderRadius: '8px', padding: '20px', border: '1px solid rgba(16,185,129,0.45)' }}>
                         <div style={{ fontSize: '12px', fontWeight: 700, color: '#34d399', textTransform: 'uppercase', marginBottom: '6px' }}>Mobile Payments (M-Pesa / Mobile Money)</div>
-                        <p style={{ margin: '0 0 12px', color: '#e2e8f0' }}>
+                        <p style={{ margin: '0 0 12px', color: '#e2e8f0', fontSize: '13px' }}>
                           {user?.phone ? `Linked: ${user.phone}` : 'No mobile money number linked yet'}
                         </p>
                         <button
@@ -1586,8 +1739,26 @@ function Dashboard({ initialPanel = 'overview' }) {
                       </div>
                     </div>
                   </div>
+                  {billingTransactions.length > 0 && (
+                    <div style={{ marginBottom: '24px' }}>
+                      <h4 style={{ marginBottom: '12px', color: '#f1f5f9' }}>Recent Transactions</h4>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {billingTransactions.slice(0, 6).map((tx, idx) => (
+                          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '6px', fontSize: '13px' }}>
+                            <div>
+                              <strong style={{ color: '#f1f5f9', textTransform: 'capitalize' }}>{tx.plan || tx.item || 'Payment'}</strong>
+                              <span style={{ color: '#94a3b8', marginLeft: '10px' }}>{tx.currency || 'KES'} {tx.amount}</span>
+                            </div>
+                            <span style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: tx.status === 'completed' ? '#34d399' : tx.status === 'failed' ? '#f87171' : '#fbbf24' }}>
+                              {tx.status}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <div style={{ backgroundColor: 'rgba(34,211,238,0.08)', border: '1px solid rgba(34,211,238,0.3)', borderRadius: '8px', padding: '16px', color: '#bae6fd', fontSize: '13px' }}>
-                    <strong>Beta Phase Free Credits:</strong> Every account receives <strong>150 Free Beta Credits</strong> during the beta phase to test AI tools, Smart CRM reachout, and Distribution Tracker before upgrading.
+                    <strong>Starter Credits:</strong> Every new account receives <strong>150 Free Credits</strong> to test AI tools, Smart CRM reachout, and Distribution Tracker. Paid Creator &amp; Pro credit packs stack and never expire.
                   </div>
                 </div>
               )}

@@ -23,7 +23,10 @@ async def update_profile(update_data: UserUpdate, current_user: dict = Depends(g
 
     if "password" in update_dict and update_dict["password"]:
         from utils import get_password_hash
-        update_dict["password"] = get_password_hash(update_dict["password"])
+        hashed = get_password_hash(update_dict["password"])
+        update_dict["password"] = hashed
+        if "password_hash" in current_user:
+            update_dict["password_hash"] = hashed
         
     if update_dict:
         db.users.update_one({"_id": current_user["_id"]}, {"$set": update_dict})

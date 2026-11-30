@@ -1,6 +1,7 @@
 import PageHeader from './PageHeader';
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+import { api } from '../../App';
 import { FlatIcon } from '../FlatIcon';
 import { useRegion } from '../../RegionContext';
 import { useCms } from '../../cms/CmsContext';
@@ -140,11 +141,19 @@ const calculateFallbackPricing = (targetCurrency, fallbackData) => {
 
 function PricingPage({ portal = 'music', subdomainPage = null, onOpenAuth, onToast }) {
   const { currency, countryName, country } = useRegion();
-  // Mother-CMS pulls — region-aware payment callouts, editable by admin without code changes
-  const calloutTitle = useCms('pricing.callout.title', 'Pay instantly with M-Pesa');
-  const calloutBody = useCms('pricing.callout.body', 'Send to Paybill 522900. Credits load the moment your payment confirms — no waiting, no approval.');
   const isWestern = ['US', 'CA', 'GB', 'IE', 'AU', 'NZ', 'FR', 'DE', 'IT', 'ES', 'NL', 'BE', 'SE', 'NO', 'FI', 'DK', 'AT', 'CH', 'PT', 'PL', 'CZ', 'HU', 'GR'].includes(country?.toUpperCase());
   const isUSorCA = ['US', 'CA'].includes(country?.toUpperCase());
+  // Mother-CMS pulls — region-aware payment callouts, editable by admin without code changes
+  const calloutTitle = useCms(
+    'pricing.callout.title',
+    isWestern ? 'Pay instantly by Card or Digital Wallet' : 'Pay instantly with M-Pesa'
+  );
+  const calloutBody = useCms(
+    'pricing.callout.body',
+    isWestern
+      ? 'Instant checkout via Visa, Mastercard, Apple Pay, Google Pay, or PayPal. Credits load the moment your payment confirms.'
+      : 'Send to Paybill 522900 or pay by card via Pesapal. Credits load the moment your payment confirms — no waiting, no approval.'
+  );
   const [pricing, setPricing] = useState(null);
 
   useEffect(() => {
@@ -170,9 +179,10 @@ function PricingPage({ portal = 'music', subdomainPage = null, onOpenAuth, onToa
       }
       onToast(`Initiating checkout for ${plan.name}...`, '', '⏳');
 
-      const res = await axios.post(`${API_URL}/api/payments/initiate`, {
+      const res = await api.post('/api/payments/initiate', {
         plan: plan.id,
         amount: plan.price_amount,
+        currency: pricing?.currency || currency,
         callback_url: window.location.origin + '/dashboard'
       });
 

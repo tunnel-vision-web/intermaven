@@ -72,8 +72,9 @@ def get_password_hash(password: str) -> str:
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
-    to_encode.update({"exp": expire})
+    now = datetime.now(timezone.utc)
+    expire = now + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
+    to_encode.update({"exp": expire, "iat": int(now.timestamp())})
     return jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
@@ -116,6 +117,15 @@ def get_current_user(request: Request) -> dict:
         if user is None:
             logger.error(f"[SSO DEBUG] User {user_id} not found in Atlas DB!")
             raise HTTPException(status_code=401, detail="User not found")
+        logged_out_at = user.get("logged_out_at")
+        if logged_out_at:
+            if isinstance(logged_out_at, datetime):
+                if logged_out_at.tzinfo is None:
+                    logged_out_at = logged_out_at.replace(tzinfo=timezone.utc)
+                logged_out_ts = int(logged_out_at.timestamp())
+                token_iat = payload.get("iat")
+                if token_iat is None or int(token_iat) <= logged_out_ts:
+                    raise HTTPException(status_code=401, detail="Session has been logged out")
         logger.info(f"[SSO DEBUG] User authenticated successfully: {user.get('email')}")
         return user
     except JWTError as e:
@@ -124,29 +134,39 @@ def get_current_user(request: Request) -> dict:
 
 
 def serialize_user(user: dict) -> dict:
-    portal = user.get("portal", "music")
+    portal = user.get("portal") or "music"
     default_persona = "founder" if portal == "business" else "creator"
     persona = user.get("persona") or user.get("role") or default_persona
+    raw_credits = user.get("credits")
+    credits = int(raw_credits) if raw_credits is not None else 150
+    created_at = user.get("created_at")
+    if isinstance(created_at, datetime):
+        created_at_str = created_at.isoformat()
+    elif created_at is None:
+        created_at_str = datetime.now(timezone.utc).isoformat()
+    else:
+        created_at_str = str(created_at)
+
     return {
         "id": str(user["_id"]),
-        "email": user.get("email", ""),
-        "first_name": user.get("first_name", ""),
-        "last_name": user.get("last_name", ""),
-        "phone": user.get("phone", ""),
-        "plan": user.get("plan", "free"),
-        "credits": user.get("credits", 150),
-        "apps": user.get("apps", []),
+        "email": user.get("email") or "",
+        "first_name": user.get("first_name") or "",
+        "last_name": user.get("last_name") or "",
+        "phone": user.get("phone") or "",
+        "plan": user.get("plan") or "free",
+        "credits": credits,
+        "apps": user.get("apps") or [],
         "portal": portal,
-        "brand_name": user.get("brand_name", ""),
-        "bio": user.get("bio", ""),
-        "avatar": user.get("avatar", ""),
-        "preferred_channel": user.get("preferred_channel", "email"),
-        "admin_role": user.get("admin_role", ""),
+        "brand_name": user.get("brand_name") or "",
+        "bio": user.get("bio") or "",
+        "avatar": user.get("avatar") or "",
+        "preferred_channel": user.get("preferred_channel") or "email",
+        "admin_role": user.get("admin_role") or "",
         "is_admin": bool(user.get("is_admin", False)),
         "persona": persona,
-        "secondary_personas": user.get("secondary_personas", []),
+        "secondary_personas": user.get("secondary_personas") or [],
         "role": user.get("role") or persona,
-        "created_at": user.get("created_at", datetime.now(timezone.utc)).isoformat() if isinstance(user.get("created_at"), datetime) else str(user.get("created_at", ""))
+        "created_at": created_at_str,
     }
 
 

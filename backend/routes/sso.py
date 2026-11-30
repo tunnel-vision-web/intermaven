@@ -4,7 +4,8 @@ from datetime import timedelta, timezone
 import hashlib
 import logging
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, Request, Form
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, Form
+from fastapi.responses import RedirectResponse
 from jose import jwt
 from pydantic import BaseModel
 from bson import ObjectId
@@ -193,6 +194,8 @@ async def sso_token(
     user = db.users.find_one({"_id": ObjectId(code_record["user_id"])})
     if not user:
         raise HTTPException(status_code=400, detail="User not found")
+    if user.get("logged_out_at"):
+        raise HTTPException(status_code=401, detail="User session was logged out")
 
     # Issue standard JWT access token
     access_token = create_access_token(data={"sub": str(user["_id"])})
@@ -237,3 +240,34 @@ async def sso_userinfo(current_user: dict = Depends(get_current_user)):
         "portal": current_user.get("portal", "music"),
         "plan": current_user.get("plan", "free")
     }
+
+
+@router.get("/session")
+async def sso_session(current_user: dict = Depends(get_current_user)):
+    """Check whether the unified SSO session is currently active."""
+    return {
+        "active": True,
+        "sub": str(current_user["_id"]),
+        "email": current_user.get("email", ""),
+    }
+
+
+@router.get("/logout")
+@router.post("/logout")
+async def sso_logout(
+    request: Request,
+    response: Response,
+    post_logout_redirect_uri: str | None = None,
+):
+    """OIDC RP-Initiated Logout: revokes unified session in DB and clears SSO cookies."""
+    from routes.auth import logout as auth_logout
+    await auth_logout(request, response)
+    if post_logout_redirect_uri:
+        allowed_prefixes = tuple(
+            uri.split("/callback")[0].split("/auth/callback")[0].split("/api/oauth2-callback")[0]
+            for c in ALLOWED_CLIENTS.values()
+            for uri in c["redirect_uris"]
+        )
+        if post_logout_redirect_uri.startswith(allowed_prefixes):
+            return RedirectResponse(url=post_logout_redirect_uri, status_code=302)
+    return {"success": True, "message": "Unified SSO session logged out"}

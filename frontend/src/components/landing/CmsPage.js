@@ -6,7 +6,7 @@ import PageHeader from './PageHeader';
 function CmsPage({ onOpenAuth }) {
   const navigate = useNavigate();
 
-  const handleTrySandbox = () => {
+  const handleOpenCms = () => {
     navigate('/auth', { state: { mode: 'signin' } });
   };
 
@@ -30,11 +30,11 @@ function CmsPage({ onOpenAuth }) {
         {/* Action Buttons */}
         <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', marginBottom: '60px', flexWrap: 'wrap' }}>
           <button
-            onClick={handleTrySandbox}
+            onClick={handleOpenCms}
             className="btn btn-primary"
             style={{ padding: '12px 28px', fontSize: '15px', fontWeight: 'bold', background: '#10b981', color: '#000000', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
-            <Zap size={18} /> Open CMS Admin Sandbox →
+            <Zap size={18} /> Sign In to Open CMS →
           </button>
           <a
             href="/docs/cms-overview.md"
