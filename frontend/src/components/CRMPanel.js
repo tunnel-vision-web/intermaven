@@ -3,7 +3,7 @@ import { api } from '../App';
 import FlatIcon from './FlatIcon';
 import AppHelpAiControls from './AppHelpAiControls';
 import { PERSONAS } from '../data/personasCatalog';
-import { Sparkles, Trash2, Send, Eye, Upload } from 'lucide-react';
+import { Sparkles, Trash2, Send, Eye, Upload, BarChart2, RefreshCw } from 'lucide-react';
 
 export default function CRMPanel({ user }) {
   const [tab, setTab] = useState('campaigns');
@@ -25,6 +25,8 @@ export default function CRMPanel({ user }) {
     cta_url: '/dashboard',
   });
   const [previewHtml, setPreviewHtml] = useState('');
+  const [trackedCampaign, setTrackedCampaign] = useState(null);
+  const [trackingData, setTrackingData] = useState({ sends: [], activities: [], summary: null, loading: false });
   const [groupForm, setGroupForm] = useState({ name: '', emailsText: '' });
   const [csvImport, setCsvImport] = useState({ name: '', csvText: '' });
   const [contactForm, setContactForm] = useState({ name: '', email: '', company: '', stage: 'lead' });
@@ -102,6 +104,26 @@ export default function CRMPanel({ user }) {
       setPreviewHtml(res.data?.html || res.data?.preview_html || '<p>Preview generated.</p>');
     } catch (err) {
       setStatusMsg(err.response?.data?.detail || 'Could not generate preview');
+    }
+  };
+
+  const handleTrackCampaign = async (campaign) => {
+    const campaignId = campaign.id || campaign._id;
+    setTrackedCampaign(campaign);
+    setTrackingData((prev) => ({ ...prev, loading: true }));
+    try {
+      const [sendsRes, activityRes] = await Promise.all([
+        api.get('/api/crm/sends', { params: { campaign_id: campaignId, limit: 50 } }).catch(() => ({ data: { sends: [] } })),
+        api.get('/api/crm/reachout/activity', { params: { campaign_id: campaignId, limit: 50 } }).catch(() => ({ data: { activities: [], summary: null } })),
+      ]);
+      setTrackingData({
+        sends: sendsRes.data?.sends || [],
+        activities: activityRes.data?.activities || [],
+        summary: activityRes.data?.summary || null,
+        loading: false,
+      });
+    } catch {
+      setTrackingData({ sends: [], activities: [], summary: null, loading: false });
     }
   };
 
@@ -283,6 +305,9 @@ export default function CRMPanel({ user }) {
                     <strong style={{ color: '#f8fafc', fontSize: '14px' }}>{c.name || c.subject}</strong>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '999px', background: 'rgba(59,130,246,0.18)', color: '#93c5fd' }}>{c.status || 'draft'}</span>
+                      <button type="button" onClick={() => handleTrackCampaign(c)} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', padding: '3px 9px', borderRadius: '6px', border: '1px solid rgba(59,130,246,0.45)', background: 'rgba(59,130,246,0.14)', color: '#93c5fd', fontWeight: 700, cursor: 'pointer' }}>
+                        <BarChart2 size={11} /> Track
+                      </button>
                       {c.status !== 'dispatched' && (
                         <button type="button" onClick={() => handleDispatchCampaign(c.id || c._id)} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', padding: '3px 9px', borderRadius: '6px', border: 'none', background: '#10b981', color: '#061224', fontWeight: 700, cursor: 'pointer' }}>
                           <Send size={11} /> Dispatch
@@ -290,11 +315,95 @@ export default function CRMPanel({ user }) {
                       )}
                     </div>
                   </div>
-                  <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>Segment: {c.segment || 'all'} · Sent: {c.stats?.sent || 0} · Clicks: {c.stats?.clicked || 0}</div>
+                  <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
+                    Segment: {c.segment || 'all'} · Sent: {c.stats?.sent || 0} · Delivered: {c.stats?.delivered || 0} · Opened: {c.stats?.opened || 0} · Clicks: {c.stats?.clicked || 0}
+                  </div>
                 </div>
               ))
             )}
           </div>
+
+          {trackedCampaign && (
+            <div style={{ gridColumn: '1 / -1', background: 'rgba(13,17,23,0.95)', border: '1px solid rgba(59,130,246,0.35)', borderRadius: '14px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <strong style={{ color: '#f8fafc', fontSize: '16px' }}>Campaign Tracking: {trackedCampaign.name || trackedCampaign.subject}</strong>
+                    <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '999px', background: 'rgba(16,185,129,0.16)', color: '#34d399', fontWeight: 700 }}>{trackedCampaign.status || 'draft'}</span>
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
+                    Segment: {trackedCampaign.segment || 'all'}
+                    {trackedCampaign.dispatched_at ? ` · Dispatched: ${new Date(trackedCampaign.dispatched_at).toLocaleString()}` : ''}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button type="button" onClick={() => handleTrackCampaign(trackedCampaign)} disabled={trackingData.loading} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(255,255,255,0.05)', color: '#e2e8f0', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
+                    <RefreshCw size={12} /> {trackingData.loading ? 'Refreshing...' : 'Refresh'}
+                  </button>
+                  <button type="button" onClick={() => setTrackedCampaign(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '20px', cursor: 'pointer', lineHeight: 1 }}>×</button>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '10px' }}>
+                {[
+                  { label: 'Sent', value: trackedCampaign.stats?.sent || 0, color: '#3b82f6' },
+                  { label: 'Delivered', value: trackedCampaign.stats?.delivered || 0, color: '#22d3ee' },
+                  { label: 'Opened', value: trackedCampaign.stats?.opened || 0, color: '#a855f7' },
+                  { label: 'Clicks', value: Math.max(trackedCampaign.stats?.clicked || 0, trackingData.summary?.clicks || 0), color: '#10b981' },
+                  { label: 'Replied', value: trackedCampaign.stats?.replied || 0, color: '#f59e0b' },
+                ].map((m) => (
+                  <div key={m.label} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '10px', padding: '12px' }}>
+                    <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{m.label}</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: m.color, marginTop: '2px' }}>{m.value}</div>
+                  </div>
+                ))}
+              </div>
+
+              {trackingData.loading ? (
+                <div style={{ padding: '20px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>Loading recipient logs and click activity...</div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+                  <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '10px', padding: '14px' }}>
+                    <h4 style={{ margin: '0 0 10px 0', fontSize: '13px', color: '#e2e8f0' }}>Recipient Dispatch Log ({trackingData.sends.length})</h4>
+                    {trackingData.sends.length === 0 ? (
+                      <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8' }}>No per-recipient send records logged for this campaign yet.</p>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '240px', overflowY: 'auto' }}>
+                        {trackingData.sends.map((s) => (
+                          <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', padding: '8px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', fontSize: '12px' }}>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ color: '#f8fafc', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.recipient_name || s.recipient_email}</div>
+                              <div style={{ color: '#94a3b8', fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.recipient_email} · {s.channel || 'email'}</div>
+                            </div>
+                            <span style={{ flexShrink: 0, fontSize: '11px', padding: '2px 7px', borderRadius: '999px', background: 'rgba(16,185,129,0.14)', color: '#34d399' }}>{s.status || 'sent'}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '10px', padding: '14px' }}>
+                    <h4 style={{ margin: '0 0 10px 0', fontSize: '13px', color: '#e2e8f0' }}>Click &amp; Funnel Activity ({trackingData.activities.length})</h4>
+                    {trackingData.activities.length === 0 ? (
+                      <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8' }}>No tracked clicks or funnel events recorded yet.</p>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '240px', overflowY: 'auto' }}>
+                        {trackingData.activities.map((a, idx) => (
+                          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', padding: '8px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', fontSize: '12px' }}>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ color: '#f8fafc', fontWeight: 600 }}>{a.recipient_email || 'Recipient'}</div>
+                              <div style={{ color: '#94a3b8', fontSize: '11px' }}>{a.url_key || a.target_url || 'Tracked link'}</div>
+                            </div>
+                            <span style={{ flexShrink: 0, fontSize: '11px', padding: '2px 7px', borderRadius: '999px', background: 'rgba(59,130,246,0.16)', color: '#93c5fd' }}>{a.action_type || 'click'}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {previewHtml && (
             <div style={{ gridColumn: '1 / -1', background: '#0d1117', border: '1px solid rgba(34,211,238,0.35)', borderRadius: '14px', padding: '16px' }}>
