@@ -15,22 +15,18 @@ import {
 import SocialAI from './SocialAI';
 import BrandKitAI from './BrandKitAI';
 import SmartCrmStudioPanel from './SmartCrmStudioPanel';
-import EPKBuilder from './EPKBuilder';
 import FileManager from './FileManager';
 import AIOutputLibrary from './AIOutputLibrary';
 import ContractBuilder from './ContractBuilder';
 import PressReleaseAI from './PressReleaseAI';
 import InvoicePanel from './InvoicePanel';
-import RoyaltyCalculator from './RoyaltyCalculator';
-import LyricHookAI from './LyricHookAI';
-import TourManager from './TourManager';
 import MerchBriefAI from './MerchBriefAI';
 import GrantFinder from './GrantFinder';
 import ContentCalendar from './ContentCalendar';
 import Channels from './Channels';
 import POSPanel from './POSPanel';
-import DistroPanel from './DistroPanel';
 import HostingPanel from './HostingPanel';
+import AppMarketplacePanel from './AppMarketplacePanel';
 import AdminPanel from './AdminPanel';
 import BusinessDiscoveryModal from './wizard/BusinessDiscoveryModal';
 import WizardShell from './wizard/WizardShell';
@@ -42,18 +38,14 @@ import AppHelpAiControls from './AppHelpAiControls';
 import { PERSONAS, getPersonaMeta } from '../data/personasCatalog';
 
 const APPS = {
-  brandkit: { id: 'brandkit', name: 'Brand Kit AI', color: '#10b981', icon: Palette, portals: ['business', 'music'] },
-  musicbio: { id: 'musicbio', name: 'Music Bio & Press Kit', color: '#22d3ee', icon: Music, portals: ['music'] },
-  social: { id: 'social', name: 'Social AI', color: '#f43f5e', icon: Share2, portals: ['business', 'music', 'hospitality'] },
-  syncpitch: { id: 'syncpitch', name: 'Sync Pitch AI', color: '#f59e0b', icon: Film, portals: ['music'] },
-  pos: { id: 'pos', name: 'Intermaven POS', color: '#0ea5e9', icon: Smartphone, portals: ['business', 'music'] },
-  distro: { id: 'distro', name: 'Distribution Tracker', color: '#0ea5e9', icon: Activity, portals: ['music'] },
-  hosting: { id: 'hosting', name: 'Hosting Manager', color: '#10b981', icon: Globe, portals: ['business', 'music'] }
+  brandkit: { id: 'brandkit', name: 'Brand Kit AI', color: '#10b981', icon: Palette, portals: ['business'] },
+  social: { id: 'social', name: 'Social AI', color: '#f43f5e', icon: Share2, portals: ['business', 'hospitality'] },
+  pos: { id: 'pos', name: 'Intermaven POS', color: '#0ea5e9', icon: Smartphone, portals: ['business'] },
+  hosting: { id: 'hosting', name: 'Hosting Manager', color: '#10b981', icon: Globe, portals: ['business'] }
 };
 
 const ALL_PORTALS = [
   { id: 'business', label: 'Business', enabled: true },
-  { id: 'music', label: 'Music (TuneMavens)', enabled: true },
   { id: 'hospitality', label: 'Hospitality', enabled: false, comingSoon: true },
 ];
 
@@ -120,9 +112,6 @@ function Dashboard({ initialPanel = 'overview' }) {
       console.error(err);
     }
   };
-
-  // Onboarding States
-  const [hasEpk, setHasEpk] = useState(false);
 
   // Analytics / Reports State
   const [analytics, setAnalytics] = useState(null);
@@ -248,21 +237,8 @@ function Dashboard({ initialPanel = 'overview' }) {
     }
   };
 
-  // Fetch EPK status
-  const checkEpk = async () => {
-    try {
-      const response = await api.get('/api/epk/my');
-      if (response.data && response.data.epk) {
-        setHasEpk(true);
-      }
-    } catch (err) {
-      setHasEpk(false);
-    }
-  };
-
   useEffect(() => {
     fetchNotifications();
-    checkEpk();
     const interval = setInterval(fetchNotifications, 30000);
     return () => clearInterval(interval);
   }, []);
@@ -456,12 +432,6 @@ function Dashboard({ initialPanel = 'overview' }) {
       label: 'Add your AI Brand Name setting',
       isCompleted: !!user?.brand_name,
       action: () => { setActivePanel('brandkit'); }
-    },
-    {
-      id: 'epk',
-      label: 'Create your Electronic Press Kit (EPK)',
-      isCompleted: hasEpk,
-      action: () => { setActivePanel('epk'); }
     }
   ];
 
@@ -712,7 +682,7 @@ function Dashboard({ initialPanel = 'overview' }) {
 
                 {/* Category Tabs */}
                 <div style={{ display: 'flex', gap: '6px', marginBottom: '10px', flexWrap: 'wrap' }}>
-                  {['all', 'system', 'distro', 'crm', 'support'].map((cat) => (
+                  {['all', 'system', 'crm', 'support'].map((cat) => (
                     <button
                       key={cat}
                       type="button"
@@ -745,7 +715,7 @@ function Dashboard({ initialPanel = 'overview' }) {
                     }
                     return filtered.map((n, i) => (
                       <div key={n.id || i} style={{ display: 'flex', gap: '10px', padding: '10px', borderRadius: '8px', background: n.read ? 'rgba(255,255,255,0.02)' : 'rgba(34,211,238,0.07)', border: n.read ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(34,211,238,0.22)' }}>
-                        <FlatIcon name={n.category === 'distro' ? 'distro' : n.category === 'crm' ? 'crm' : n.category === 'support' ? 'help' : 'maven'} size={26} />
+                        <FlatIcon name={n.category === 'crm' ? 'crm' : n.category === 'support' ? 'help' : 'maven'} size={26} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
                             <div style={{ fontSize: '12px', fontWeight: 700, color: '#e2e8f0' }}>{n.title}</div>
@@ -810,9 +780,6 @@ function Dashboard({ initialPanel = 'overview' }) {
                   </button>
                   <button type="button" onClick={() => { setActivePanel('cms'); setShowAdminMenu(false); }} style={{ width: '100%', textAlign: 'left', padding: '9px 12px', background: 'transparent', border: 'none', color: '#34d399', fontSize: '12px', fontWeight: 600, cursor: 'pointer', borderRadius: '6px' }}>
                     Mother-CMS Studio
-                  </button>
-                  <button type="button" onClick={() => { setActivePanel('distro'); setShowAdminMenu(false); }} style={{ width: '100%', textAlign: 'left', padding: '9px 12px', background: 'transparent', border: 'none', color: '#5eead4', fontSize: '12px', fontWeight: 600, cursor: 'pointer', borderRadius: '6px' }}>
-                    Distro Pipeline
                   </button>
                 </div>
               )}
@@ -888,6 +855,11 @@ function Dashboard({ initialPanel = 'overview' }) {
               {!collapsed && <span>Dashboard</span>}
             </button>
 
+            <button onClick={() => setActivePanel('marketplace')} style={{ width: '100%', padding: collapsed ? '12px' : '10px 24px', display: 'flex', alignItems: 'center', gap: '12px', background: activePanel === 'marketplace' ? '#334155' : 'transparent', border: 'none', color: '#22d3ee', fontWeight: 600, textAlign: 'left', cursor: 'pointer', fontSize: '12px' }}>
+              <Globe size={18} color="#22d3ee" />
+              {!collapsed && <span>App Marketplace</span>}
+            </button>
+
             <button
               type="button"
               className="sidebar-cat-toggle"
@@ -946,21 +918,6 @@ function Dashboard({ initialPanel = 'overview' }) {
               {!collapsed && <span>Invoices & Payments</span>}
             </button>
 
-            <button onClick={() => setActivePanel('royalties')} style={{ width: '100%', padding: collapsed ? '12px' : '10px 24px', display: 'flex', alignItems: 'center', gap: '12px', background: activePanel === 'royalties' ? '#334155' : 'transparent', border: 'none', color: '#e2e8f0', textAlign: 'left', cursor: 'pointer', fontSize: '12px' }}>
-              <DollarSign size={18} color="#f59e0b" />
-              {!collapsed && <span>Royalty Calculator</span>}
-            </button>
-
-            <button onClick={() => setActivePanel('lyrichook')} style={{ width: '100%', padding: collapsed ? '12px' : '10px 24px', display: 'flex', alignItems: 'center', gap: '12px', background: activePanel === 'lyrichook' ? '#334155' : 'transparent', border: 'none', color: '#e2e8f0', textAlign: 'left', cursor: 'pointer', fontSize: '12px' }}>
-              <Music size={18} color="#f43f5e" />
-              {!collapsed && <span>Lyric & Hook AI</span>}
-            </button>
-
-            <button onClick={() => setActivePanel('tours')} style={{ width: '100%', padding: collapsed ? '12px' : '10px 24px', display: 'flex', alignItems: 'center', gap: '12px', background: activePanel === 'tours' ? '#334155' : 'transparent', border: 'none', color: '#e2e8f0', textAlign: 'left', cursor: 'pointer', fontSize: '12px' }}>
-              <Globe size={18} color="#22d3ee" />
-              {!collapsed && <span>Tour Manager</span>}
-            </button>
-
             <button onClick={() => setActivePanel('merchbrief')} style={{ width: '100%', padding: collapsed ? '12px' : '10px 24px', display: 'flex', alignItems: 'center', gap: '12px', background: activePanel === 'merchbrief' ? '#334155' : 'transparent', border: 'none', color: '#e2e8f0', textAlign: 'left', cursor: 'pointer', fontSize: '12px' }}>
               <ShoppingBag size={18} color="#10b981" />
               {!collapsed && <span>Merch Designer Brief</span>}
@@ -974,11 +931,6 @@ function Dashboard({ initialPanel = 'overview' }) {
             <button onClick={() => setActivePanel('calendar')} style={{ width: '100%', padding: collapsed ? '12px' : '10px 24px', display: 'flex', alignItems: 'center', gap: '12px', background: activePanel === 'calendar' ? '#334155' : 'transparent', border: 'none', color: '#e2e8f0', textAlign: 'left', cursor: 'pointer', fontSize: '12px' }}>
               <Share2 size={18} color="#f43f5e" />
               {!collapsed && <span>Content Calendar</span>}
-            </button>
-
-            <button onClick={() => setActivePanel('epk')} style={{ width: '100%', padding: collapsed ? '12px' : '10px 24px', display: 'flex', alignItems: 'center', gap: '12px', background: activePanel === 'epk' ? '#334155' : 'transparent', border: 'none', color: '#e2e8f0', textAlign: 'left', cursor: 'pointer', fontSize: '12px' }}>
-              <FileText size={18} color="#22d3ee" />
-              {!collapsed && <span>EPK Builder</span>}
             </button>
 
             <button onClick={() => setActivePanel('crm')} style={{ width: '100%', padding: collapsed ? '12px' : '10px 24px', display: 'flex', alignItems: 'center', gap: '12px', background: activePanel === 'crm' ? '#334155' : 'transparent', border: 'none', color: '#e2e8f0', textAlign: 'left', cursor: 'pointer', fontSize: '12px' }}>
@@ -1769,22 +1721,22 @@ function Dashboard({ initialPanel = 'overview' }) {
           {activePanel === 'brandkit' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><WizardShell appId="brandkit" appName="Brand Kit AI" color="#10b981" howToTopics={HOW_TO_GUIDES.brandkit} onGoToChannels={() => setActivePanel('channels')}><BrandKitAI /></WizardShell></div>}
           {activePanel === 'social' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><WizardShell appId="social" appName="Social AI" color="#f43f5e" howToTopics={HOW_TO_GUIDES.social} onGoToChannels={() => setActivePanel('channels')}><SocialAI /></WizardShell></div>}
           {activePanel === 'crm' && <div style={{ flex: 1, minWidth: 0, maxWidth: '100%', height: '100%', overflowY: 'auto', overflowX: 'hidden' }}><WizardShell appId="crm" appName="Smart CRM" color="#22d3ee" howToTopics={HOW_TO_GUIDES.crm} onGoToChannels={() => setActivePanel('channels')}><SmartCrmStudioPanel /></WizardShell></div>}
-          {activePanel === 'epk' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><WizardShell appId="epk" appName="EPK Builder" color="#22d3ee" howToTopics={HOW_TO_GUIDES.epk} onGoToChannels={() => setActivePanel('channels')}><EPKBuilder /></WizardShell></div>}
           {activePanel === 'filemanager' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><FileManager /></div>}
           {activePanel === 'outputs' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><AIOutputLibrary /></div>}
           {activePanel === 'contracts' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><ContractBuilder /></div>}
           {activePanel === 'pressrelease' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><PressReleaseAI /></div>}
           {activePanel === 'invoices' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><InvoicePanel /></div>}
-          {activePanel === 'royalties' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><RoyaltyCalculator /></div>}
-          {activePanel === 'lyrichook' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><LyricHookAI /></div>}
-          {activePanel === 'tours' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><TourManager /></div>}
           {activePanel === 'merchbrief' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><MerchBriefAI /></div>}
           {activePanel === 'grants' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><GrantFinder /></div>}
           {activePanel === 'calendar' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><ContentCalendar /></div>}
           {activePanel === 'channels' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><Channels /></div>}
           {activePanel === 'pos' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><POSPanel /></div>}
-          {activePanel === 'distro' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><DistroPanel /></div>}
           {activePanel === 'hosting' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><HostingPanel /></div>}
+          {activePanel === 'marketplace' && (
+            <div style={{ flex: 1, minWidth: 0, maxWidth: '100%', height: '100%', overflowY: 'auto', overflowX: 'hidden', padding: '18px' }}>
+              <AppMarketplacePanel onLaunchApp={(panelId) => setActivePanel(panelId)} />
+            </div>
+          )}
           {(activePanel === 'admin' || activePanel === 'cms' || activePanel === 'seo') && (
             <div style={{ flex: 1, height: '100%', overflow: 'auto' }}>
               <AdminPanel
@@ -1795,7 +1747,7 @@ function Dashboard({ initialPanel = 'overview' }) {
             </div>
           )}
 
-          {APPS[activePanel] && !['brandkit','social','crm','epk','filemanager','settings','channels','pos','distro','hosting'].includes(activePanel) && (
+          {APPS[activePanel] && !['brandkit','social','crm','filemanager','settings','channels','pos','hosting'].includes(activePanel) && (
             <div style={{ flex: 1, height: '100%', overflow: 'auto' }}>
               <WizardShell
                 appId={activePanel}

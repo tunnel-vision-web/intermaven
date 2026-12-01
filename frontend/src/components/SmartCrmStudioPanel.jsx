@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { api, useAuth, useToast } from '../App';
 import EmailReachoutManager from './EmailReachoutManager';
 import {
@@ -20,9 +20,13 @@ export default function SmartCrmStudioPanel() {
   const auth = useAuth() || {};
   const toast = useToast() || {};
   const user = auth.user;
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
   const addToast = useCallback((msg, type = 'info') => {
-    if (typeof toast.addToast === 'function') toast.addToast(msg, type);
-  }, [toast]);
+    if (typeof toastRef.current?.addToast === 'function') {
+      toastRef.current.addToast(msg, type);
+    }
+  }, []);
 
   const [activeTab, setActiveTab] = useState('reachout');
   const [liveCampaigns, setLiveCampaigns] = useState([]);

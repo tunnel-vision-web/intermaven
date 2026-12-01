@@ -31,6 +31,7 @@ from .events_router import router as events_api_router
 from .grants import router as grants_router
 from .sentinel import router as sentinel_router
 from .seo import router as seo_router
+from .marketplace import router as marketplace_router
 
 __all__ = [
     "auth_router",

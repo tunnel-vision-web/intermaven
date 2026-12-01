@@ -268,6 +268,6 @@ export const PERSONAS_BY_KEY = PERSONAS.reduce((acc, p) => {
 }, {});
 
 export function getPersonaMeta(key) {
-  return PERSONAS_BY_KEY[key] || PERSONAS_BY_KEY.creator;
+  return PERSONAS_BY_KEY[key] || PERSONAS_BY_KEY.founder;
 }
 

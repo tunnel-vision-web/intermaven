@@ -201,9 +201,13 @@ export default function EmailReachoutManager({ initialStep = 1, onCampaignsLoade
   const auth = useAuth() || {};
   const toast = useToast() || {};
   const user = auth.user;
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
   const addToast = useCallback((msg, type = 'info') => {
-    if (typeof toast.addToast === 'function') toast.addToast(msg, type);
-  }, [toast]);
+    if (typeof toastRef.current?.addToast === 'function') {
+      toastRef.current.addToast(msg, type);
+    }
+  }, []);
 
   const isAdmin = Boolean(
     user?.role === 'admin' || user?.is_admin === true || (user?.roles || []).includes('admin')

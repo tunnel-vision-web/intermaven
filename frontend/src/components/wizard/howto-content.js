@@ -26,7 +26,7 @@ export const HOW_TO_GUIDES = {
         'Test 3 hook variants per post and double down on the winner.',
       ],
       prompts: [
-        'Write 5 hook variants for a music release announcement',
+        'Write 5 hook variants for a product launch announcement',
         'Rewrite this caption to be more punchy: <paste your draft>',
       ]
     },
@@ -43,33 +43,6 @@ export const HOW_TO_GUIDES = {
     }
   ],
 
-  epk: [
-    {
-      title: 'What goes into a great EPK',
-      steps: [
-        'Hero photo + 80-word artist bio at the top.',
-        'Streaming links, latest releases, press quotes.',
-        'Booking/management contact and tour dates.',
-        'High-res photos + video reel.',
-      ],
-      prompts: [
-        'Write a 60-word bio for a neo-soul artist from Nairobi',
-        'Suggest 3 press quotes I could ask reviewers for',
-      ]
-    },
-    {
-      title: 'Choosing photos that book gigs',
-      steps: [
-        'One commanding hero shot (eye contact, mid-action).',
-        'One landscape live shot for blog headers.',
-        'One vertical lifestyle shot for social embeds.',
-      ],
-      prompts: [
-        'What 5 photo styles should a booking agent see in an EPK?',
-      ]
-    },
-  ],
-
   brandkit: [
     {
       title: 'Distilling your brand voice',
@@ -79,7 +52,7 @@ export const HOW_TO_GUIDES = {
         'Sanity-check by reading 3 recent posts against the rules.',
       ],
       prompts: [
-        'Give me 3 adjective sets for a luxury Afrobeats label',
+        'Give me 3 adjective sets for a modern B2B SaaS brand',
       ]
     },
     {
@@ -91,34 +64,6 @@ export const HOW_TO_GUIDES = {
       ],
       prompts: [
         'Suggest a 3-color palette for a Pan-African wellness brand',
-      ]
-    },
-  ],
-
-  musicbio: [
-    {
-      title: 'The 3-paragraph artist bio formula',
-      steps: [
-        'Para 1: Who you are, where you\'re from, what genre.',
-        'Para 2: One signature accomplishment + sound description.',
-        'Para 3: What\'s next + how to reach you.',
-      ],
-      prompts: [
-        'Write a 3-paragraph bio for an Amapiano producer from Pretoria',
-      ]
-    },
-  ],
-
-  syncpitch: [
-    {
-      title: 'Anatomy of a sync pitch',
-      steps: [
-        'Track title, mood, BPM, duration.',
-        'Suggested use cases (film genre, ad type, brand vibe).',
-        'One-line hook ("Sounds like Sault meets Burna Boy at golden hour").',
-      ],
-      prompts: [
-        'Write a sync pitch one-liner for an Afro-house instrumental',
       ]
     },
   ],
