@@ -80,14 +80,18 @@ function LandingLayout({ page = 'home', onOpenAuth, onOpenSignIn, addToast, chil
         )}
 
         <main className="landing-content">
-          <PageComponent 
-            portal={portal}
-            onOpenAuth={onOpenAuth} 
-            onOpenSignIn={onOpenSignIn} 
-            onOpenAppModal={onOpenAuth}
-            onToast={addToast}
-            addToast={addToast}
-          />
+          {children ? (
+            children
+          ) : (
+            <PageComponent 
+              portal={portal}
+              onOpenAuth={onOpenAuth} 
+              onOpenSignIn={onOpenSignIn} 
+              onOpenAppModal={onOpenAuth}
+              onToast={addToast}
+              addToast={addToast}
+            />
+          )}
         </main>
 
         <Footer />

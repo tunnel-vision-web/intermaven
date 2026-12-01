@@ -1,5 +1,5 @@
 /**
- * BusinessDiscoveryModal — one-time conversational onboarding with Ayo.
+ * BusinessDiscoveryModal — one-time conversational onboarding with Maven.
  * Auto-shows after signup until the user's business profile is `completed`.
  * Generates a strategy plan at the end and stores it on the profile.
  */
@@ -9,7 +9,7 @@ import { Sparkles, X, Send, Loader2 } from 'lucide-react';
 
 export default function BusinessDiscoveryModal({ onClose, onComplete }) {
   const [messages, setMessages] = useState([
-    { role: 'assistant', content: "Hi, I'm Ayo 👋 I'll ask a few quick questions so I can tailor Intermaven to your business. Ready?" }
+    { role: 'assistant', content: "Hi, I'm Maven 👋 I'll ask a few quick questions so I can tailor Intermaven to your business. Ready?" }
   ]);
   const [answer, setAnswer] = useState('');
   const [loading, setLoading] = useState(false);
@@ -86,7 +86,7 @@ export default function BusinessDiscoveryModal({ onClose, onComplete }) {
             </div>
             <div>
               <div style={{ color: '#f1f5f9', fontWeight: 700, fontSize: 16 }}>Welcome to Intermaven</div>
-              <div style={{ color: '#94a3b8', fontSize: 12 }}>A 2-minute discovery with Ayo to personalize your apps</div>
+              <div style={{ color: '#94a3b8', fontSize: 12 }}>A 2-minute discovery with Maven to personalize your apps</div>
             </div>
           </div>
           <button onClick={onClose} data-testid="discovery-close-btn" style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 6 }}>
@@ -111,7 +111,7 @@ export default function BusinessDiscoveryModal({ onClose, onComplete }) {
           ))}
           {loading && (
             <div style={{ color: '#94a3b8', fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Loader2 size={14} className="spin" /> Ayo is thinking…
+              <Loader2 size={14} className="spin" /> Maven is thinking…
             </div>
           )}
 
@@ -123,8 +123,55 @@ export default function BusinessDiscoveryModal({ onClose, onComplete }) {
           )}
           {strategy && (
             <div data-testid="strategy-plan" style={{ background: '#0b1220', border: '1px solid #22d3ee44', borderRadius: '3px', padding: 18, marginTop: 6 }}>
-              <div style={{ color: '#22d3ee', fontWeight: 700, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>Your Strategy</div>
+              <div style={{ color: '#22d3ee', fontWeight: 700, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>Your Cohesive Strategy</div>
               <div style={{ color: '#f1f5f9', fontWeight: 600, fontSize: 16, marginBottom: 14 }}>{strategy.headline}</div>
+
+              {strategy.cohesive_agenda?.summary && (
+                <div style={{ marginBottom: 16, padding: 12, background: '#1e293b', border: '1px solid #334155', borderRadius: '3px' }}>
+                  <div style={{ color: '#10b981', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Overall Cohesive Agenda</div>
+                  <div style={{ color: '#cbd5e1', fontSize: 13, lineHeight: 1.55, marginBottom: Array.isArray(strategy.cohesive_agenda.phases) && strategy.cohesive_agenda.phases.length > 0 ? 10 : 0 }}>
+                    {strategy.cohesive_agenda.summary}
+                  </div>
+                  {Array.isArray(strategy.cohesive_agenda.phases) && strategy.cohesive_agenda.phases.length > 0 && (
+                    <div style={{ display: 'grid', gap: 8 }}>
+                      {strategy.cohesive_agenda.phases.map((ph, idx) => (
+                        <div key={idx} style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: '3px', padding: '8px 10px', fontSize: 12 }}>
+                          <div style={{ color: '#f1f5f9', fontWeight: 700 }}>{ph.phase}</div>
+                          <div style={{ color: '#94a3b8', marginTop: 2 }}>{ph.focus}</div>
+                          {Array.isArray(ph.apps) && ph.apps.length > 0 && (
+                            <div style={{ color: '#22d3ee', marginTop: 4, fontSize: 11 }}>Apps: {ph.apps.join(' · ')}</div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {Array.isArray(strategy.goal_paths) && strategy.goal_paths.length > 0 && (
+                <div style={{ marginBottom: 16 }}>
+                  <div style={{ color: '#94a3b8', fontSize: 12, fontWeight: 700, marginBottom: 8 }}>Dedicated Path for Each Goal</div>
+                  <div style={{ display: 'grid', gap: 10 }}>
+                    {strategy.goal_paths.map((gp, idx) => (
+                      <div key={idx} style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '3px', padding: 12 }}>
+                        <div style={{ color: '#22d3ee', fontWeight: 700, fontSize: 13, marginBottom: 4 }}>Goal {idx + 1}: {gp.goal}</div>
+                        {gp.path_summary && <div style={{ color: '#cbd5e1', fontSize: 12.5, lineHeight: 1.5, marginBottom: 6 }}>{gp.path_summary}</div>}
+                        {Array.isArray(gp.steps) && gp.steps.length > 0 && (
+                          <ul style={{ margin: '0 0 6px 0', paddingLeft: 18, color: '#cbd5e1', fontSize: 12 }}>
+                            {gp.steps.map((st, si) => <li key={si} style={{ marginBottom: 2 }}>{st}</li>)}
+                          </ul>
+                        )}
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 11, color: '#94a3b8' }}>
+                          {Array.isArray(gp.recommended_apps) && gp.recommended_apps.length > 0 && (
+                            <span><strong style={{ color: '#10b981' }}>Tools:</strong> {gp.recommended_apps.join(', ')}</span>
+                          )}
+                          {gp.kpi && <span><strong style={{ color: '#f59e0b' }}>90d KPI:</strong> {gp.kpi}</span>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {Array.isArray(strategy.channels) && strategy.channels.length > 0 && (
                 <div style={{ marginBottom: 14 }}>

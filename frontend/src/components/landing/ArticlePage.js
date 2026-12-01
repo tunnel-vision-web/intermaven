@@ -64,7 +64,7 @@ Thank you for being part of this community. We can't wait to see what you create
     `
   },
   'introducing-ayo-ai-assistant': {
-    title: 'Meet Ayo: Your New AI Assistant',
+    title: 'Meet Maven: Your AI Assistant',
     category: 'Announcements',
     author: 'Product Team',
     authorRole: 'Admin',
@@ -73,15 +73,15 @@ Thank you for being part of this community. We can't wait to see what you create
     views: 256,
     likes: 38,
     content: `
-## Say Hello to Ayo!
+## Say Hello to Maven!
 
-We're excited to introduce Ayo, your new AI assistant on Intermaven. Ayo is here to help you navigate the platform, answer questions, and make your creative journey smoother.
+We're excited to introduce Maven, your AI assistant on Intermaven. Maven is here to help you navigate the platform, answer questions, and make your creative journey smoother.
 
-### Who is Ayo?
+### Who is Maven?
 
-Ayo (meaning "joy" in Yoruba) is an AI assistant designed specifically for the Intermaven platform. Think of Ayo as your friendly guide who's always available to help.
+Maven is an AI assistant designed specifically for the Intermaven platform. Think of Maven as your friendly guide who's always available to help.
 
-### What Can Ayo Do?
+### What Can Maven Do?
 
 **Answer Questions**
 - How do credits work?
@@ -98,22 +98,22 @@ Ayo (meaning "joy" in Yoruba) is an AI assistant designed specifically for the I
 - Tool suggestions based on your needs
 - Feature discovery
 
-### How to Chat with Ayo
+### How to Chat with Maven
 
-Look for the chat bubble in the bottom-right corner of any page. Click it to open a conversation. Ayo will greet you and suggest some questions based on where you are in the platform.
+Look for the chat bubble in the bottom-right corner of any page. Click it to open a conversation. Maven will greet you and suggest some questions based on where you are in the platform.
 
-You can type any question in natural language, and Ayo will do their best to help!
+You can type any question in natural language, and Maven will do their best to help!
 
 ### Coming Soon
 
-We're continuously improving Ayo with new capabilities:
+We're continuously improving Maven with new capabilities:
 
 - Deeper integration with AI tools
 - Personalized recommendations
 - Multi-language support (Swahili, French, and more)
 - Voice interactions
 
-Give Ayo a try and let us know what you think!
+Give Maven a try and let us know what you think!
     `
   },
   'how-to-create-brand-kit': {
@@ -282,7 +282,7 @@ Not currently, but we're exploring team accounts with shared credit pools.
 
 ---
 
-Questions about credits? Chat with Ayo or contact support!
+Questions about credits? Chat with Maven or contact support!
     `
   },
   'music-bio-best-practices': {
@@ -676,7 +676,7 @@ All transactions are recorded in your dashboard. For formal receipts:
 
 ---
 
-Need help? Chat with Ayo or email support@intermaven.io
+Need help? Chat with Maven or email support@intermaven.io
     `
   },
   'smart-crm-whatsapp-automation': {
@@ -1099,7 +1099,7 @@ function ArticlePage() {
                   {article.content.map((m, idx) => {
                     const isUser = m.sender === 'user';
                     const isAi = m.sender === 'ai';
-                    const displayName = isUser ? 'User' : isAi ? 'Ayo (AI Support Helper)' : 'Intermaven Agent';
+                    const displayName = isUser ? 'User' : isAi ? 'Maven (AI Support Helper)' : 'Intermaven Agent';
                     
                     return (
                       <div 

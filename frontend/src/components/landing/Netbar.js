@@ -49,7 +49,7 @@ const Netbar = ({ portal = 'business', onPortalChange }) => {
         <div style={{
           display: 'inline-flex',
           background: '#1e2937',
-          borderRadius: '8px 8px 0 0',
+          borderRadius: '3px 3px 0 0',
           padding: '0 4px 0 4px',
           border: '1px solid #334155',
           borderBottom: 'none',
@@ -74,7 +74,7 @@ const Netbar = ({ portal = 'business', onPortalChange }) => {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  borderRadius: '6px 6px 0 0',
+                  borderRadius: '3px 3px 0 0',
                   marginRight: '2px',
                   marginBottom: '-1px',
                 }}

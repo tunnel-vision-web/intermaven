@@ -742,7 +742,7 @@ const HelpPage = () => {
                       {selectedTicket.messages.map((m, idx) => {
                         const isUser = m.sender === 'user';
                         const isAi = m.sender === 'ai';
-                        const displayName = isUser ? (selectedTicket.client_name || 'You') : isAi ? 'Ayo (AI Support Helper)' : 'Intermaven Agent';
+                        const displayName = isUser ? (selectedTicket.client_name || 'You') : isAi ? 'Maven (AI Support Helper)' : 'Intermaven Agent';
                         
                         return (
                           <div 
@@ -839,7 +839,7 @@ const HelpPage = () => {
                   }}>
                     <h4 style={{ fontSize: '13px', fontWeight: 700, color: '#10b981', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <SupportIcon size={14} />
-                      Ayo (AI Support Helper) says:
+                      Maven (AI Support Helper) says:
                     </h4>
                     <p style={{ fontSize: '13px', color: '#cbd5e1', lineHeight: 1.6, whiteSpace: 'pre-wrap', margin: 0 }}>
                       {ticketResult.aiResponse}

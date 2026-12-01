@@ -58,18 +58,35 @@ class HowToRequest(BaseModel):
 # ============== HELPERS ==============
 
 DISCOVERY_QUESTIONS = [
-    ("business_name", "What's the name of your business, brand, or artist project?"),
-    ("industry", "What industry are you in? (e.g. music, fashion, hospitality, consulting, e-commerce)"),
-    ("role", "What's your role? (e.g. solo artist, label, agency owner, small-business founder, creator)"),
-    ("audience", "Briefly describe your target audience â€” who are you trying to reach?"),
-    ("goals", "What are your top 1â€“3 goals for the next 90 days? (e.g. grow followers, drive sales, book gigs, get sync placements)"),
-    ("region", "Which region or country is your primary market?"),
-    ("current_channels", "Which channels are you already using? (Instagram, TikTok, YouTube, email, in-person, none, etc.)"),
-    ("budget_band", "What's your monthly marketing budget? (none / under $100 / $100â€“500 / $500â€“2000 / $2000+)"),
-    ("brand_voice", "How would you describe your brand voice in 3 words? (e.g. playful, bold, premium)"),
+    ("business_name", "What's the name of your company, enterprise, brand, or project?"),
+    ("industry", "What industry or sector do you operate in? (e.g. B2B services, consulting, retail, fintech, hospitality, media, music, e-commerce)"),
+    ("role", "What's your role? (e.g. founder / CEO, enterprise manager, agency director, merchant, consultant, or artist / label)"),
+    ("audience", "Who is your primary target market or customer segment?"),
+    ("goals", "What are your top 1–3 specific goals for the next 90 days? (e.g. build B2B sales pipeline, automate client outreach, launch brand identity, streamline invoicing, grow audience)"),
+    ("region", "Which primary market, city, or country are you operating in?"),
+    ("current_channels", "Which channels or systems are you currently using? (e.g. email outreach, LinkedIn, CRM, POS, Instagram, WhatsApp Business, website, or none yet)"),
+    ("budget_band", "What's your monthly operational or growth budget? (none / under $100 / $100–500 / $500–2000 / $2000+)"),
+    ("brand_voice", "How would you describe your company or brand voice in 3 words? (e.g. authoritative, modern, trustworthy)"),
 ]
 
 REQUIRED_FIELDS = ["business_name", "industry", "audience", "goals", "region"]
+
+_CREATIVE_KEYWORDS = (
+    "music", "artist", "musician", "dj", "producer", "record label", "label",
+    "singer", "rapper", "band", "songwriter", "podcast", "sync", "audio",
+)
+
+
+def _infer_track(profile: dict) -> str:
+    """Return 'creative_music' only when industry/role/goals clearly indicate music/creator work; otherwise 'enterprise_business'."""
+    blob = " ".join([
+        str(profile.get("industry") or ""),
+        str(profile.get("role") or ""),
+        " ".join(profile.get("goals") or []) if isinstance(profile.get("goals"), list) else str(profile.get("goals") or ""),
+    ]).lower()
+    if any(kw in blob for kw in _CREATIVE_KEYWORDS):
+        return "creative_music"
+    return "enterprise_business"
 
 
 def _get_or_init_profile(user_id) -> dict:
@@ -217,9 +234,16 @@ async def wizard_discover(
     field, question = nxt
     # Personalize the question with a quick LLM rewrite using what we already know
     try:
+        track = _infer_track(profile)
         context = {k: profile.get(k) for k in REQUIRED_FIELDS + ["role", "brand_voice"] if profile.get(k)}
+        track_guidance = (
+            "The user is in a creative/music field. Tailor examples accordingly."
+            if track == "creative_music"
+            else "The user is a business/enterprise operator (NOT a musician or creator). Do NOT mention artists, music, gigs, or sync placements; speak in clear B2B/enterprise/SME business terms."
+        )
         system = (
-            "You are Maven, Intermaven's friendly business strategist for African creatives and entrepreneurs. "
+            "You are Maven, Intermaven's strategic onboarding advisor for businesses, enterprises, and creators. "
+            f"{track_guidance} "
             "You ask ONE concise, conversational question at a time. Keep it under 30 words. "
             "Acknowledge prior answers briefly when relevant. Never list multiple questions."
         )
@@ -258,29 +282,51 @@ async def wizard_strategy(
     if profile.get("strategy") and not req.refresh:
         return {"strategy": profile["strategy"], "cached": True}
 
+    track = _infer_track(profile)
+    user_goals = profile.get("goals") or []
+    if isinstance(user_goals, str):
+        user_goals = [g.strip() for g in user_goals.split(",") if g.strip()]
+
+    track_instruction = (
+        "This user is in a CREATIVE / MUSIC track. You may recommend creative tools (EPK Builder, Music Bio AI, Distribution Tracker, Sync Pitch AI, Social AI, Brand Kit AI, Smart CRM)."
+        if track == "creative_music"
+        else "This user is a BUSINESS / ENTERPRISE user (NOT a musician or creator). Do NOT recommend music tools (no Spotify, Apple Music, EPK, Sync Pitch, or music bios). Focus on enterprise & business tools: Smart CRM & Reachout, Brand Kit AI, Social AI, Pitch Deck AI, Invoicing & Payments, Contracts, Grant Finder, POS, and LinkedIn / Email / Google Search."
+    )
+
     system = (
-        "You are Maven, Intermaven's senior creative-business strategist for African artists and "
-        "entrepreneurs. Given a business profile, return a JSON strategy plan with these EXACT keys:\n"
+        "You are Maven, Intermaven's senior enterprise & growth strategist. "
+        f"{track_instruction}\n"
+        "Given a user's profile and their specific goals, build BOTH:\n"
+        "1) An overall cohesive agenda unifying all their goals into a single 90-day operating plan.\n"
+        "2) A very specific, actionable path for EACH individual goal they listed.\n"
+        "Return a JSON strategy plan with these EXACT keys:\n"
         "{\n"
-        '  "headline": "1-line punchy summary",\n'
-        '  "channels": [ {"name": "Instagram", "priority": "primary|secondary|test", "why": "..."} ],\n'
-        '  "cadence": [ {"channel": "Instagram", "frequency": "3x/week"} ],\n'
+        '  "headline": "1-line executive summary tailored to their business/role",\n'
+        '  "cohesive_agenda": {\n'
+        '    "summary": "2-3 sentence cohesive operating narrative tying all goals together",\n'
+        '    "phases": [\n'
+        '      {"phase": "Days 1-30: Foundation", "focus": "...", "apps": ["Brand Kit AI", "Smart CRM & Reachout"]},\n'
+        '      {"phase": "Days 31-60: Execution", "focus": "...", "apps": ["Social AI", "Invoicing & Payments"]},\n'
+        '      {"phase": "Days 61-90: Scale", "focus": "...", "apps": ["Smart CRM & Reachout", "Pitch Deck AI"]}\n'
+        '    ]\n'
+        '  },\n'
+        '  "goal_paths": [\n'
+        '    {\n'
+        '      "goal": "exact goal from user profile",\n'
+        '      "path_summary": "1-2 sentence tailored strategy for this specific goal",\n'
+        '      "recommended_apps": ["Intermaven App 1", "Intermaven App 2"],\n'
+        '      "steps": ["Specific step 1", "Specific step 2", "Specific step 3"],\n'
+        '      "kpi": "Measurable 90-day target for this goal"\n'
+        '    }\n'
+        '  ],\n'
+        '  "channels": [ {"name": "LinkedIn", "priority": "primary|secondary|test", "why": "..."} ],\n'
+        '  "cadence": [ {"channel": "LinkedIn", "frequency": "3x/week"} ],\n'
         '  "content_pillars": ["Pillar 1", "Pillar 2", "Pillar 3"],\n'
-        '  "kpis": [ {"metric": "Followers", "target_90d": "+1000"} ],\n'
+        '  "kpis": [ {"metric": "Qualified Leads", "target_90d": "+50"} ],\n'
         '  "first_30_days": [ "actionable step 1", "step 2", "step 3", "step 4" ]\n'
         "}\n"
-        "Recommend 2â€“4 channels max. Be specific to the user's region, audience, and budget.\n"
-        "Channels you may pick from include (but are not limited to): "
-        "Instagram, TikTok, YouTube / YouTube Shorts, Facebook, X (Twitter), LinkedIn, Threads, "
-        "WhatsApp Business, Email (Resend/SendGrid), SMS, "
-        "Google Local Services Ads (PRIMARY pick for ANY local SERVICE business â€” plumbers, "
-        "lawyers, mount-pros, cleaners, consultants â€” because it's pay-per-booked-lead and shows "
-        "the Google Guarantee badge), "
-        "Google Search Ads, Google Business Profile, Google Display, YouTube Ads, "
-        "Meta Ads, TikTok Ads, Spotify for Artists, Apple Music for Artists.\n"
-        "If the user is a LOCAL service-based business (anything in the home services, legal, "
-        "health, beauty, professional-services categories), always include Google Local Services "
-        "Ads + Google Business Profile in the channels list.\n"
+        "Ensure goal_paths contains one entry for EACH goal in the user's Goals list. "
+        "Recommend 2-4 channels max, specific to their region, audience, and budget. "
         "Return ONLY valid JSON, no markdown fences."
     )
     user_text = (
@@ -288,8 +334,9 @@ async def wizard_strategy(
         f"- Name: {profile.get('business_name')}\n"
         f"- Industry: {profile.get('industry')}\n"
         f"- Role: {profile.get('role')}\n"
+        f"- Track: {track}\n"
         f"- Audience: {profile.get('audience')}\n"
-        f"- Goals: {profile.get('goals')}\n"
+        f"- Goals: {user_goals}\n"
         f"- Region: {profile.get('region')}\n"
         f"- Current channels: {profile.get('current_channels')}\n"
         f"- Budget: {profile.get('budget_band')}\n"
@@ -297,25 +344,51 @@ async def wizard_strategy(
     )
     try:
         text = await _llm_chat(system, user_text, "strategy", str(current_user["_id"]))
-        parsed = _extract_json(text) or {"headline": text[:200], "channels": [], "cadence": [], "content_pillars": [], "kpis": [], "first_30_days": []}
+        parsed = _extract_json(text) or {"headline": text[:200], "cohesive_agenda": {}, "goal_paths": [], "channels": [], "cadence": [], "content_pillars": [], "kpis": [], "first_30_days": []}
     except Exception as e:
+        biz_name = profile.get("business_name") or "your organization"
+        fallback_goals = user_goals if user_goals else ["Build qualified pipeline", "Standardize brand & operations"]
+        is_creative = track == "creative_music"
+        goal_paths = [
+            {
+                "goal": g,
+                "path_summary": f"Focused 90-day execution path for '{g}' tailored to {biz_name}.",
+                "recommended_apps": ["Brand Kit AI", "Smart CRM & Reachout"] if not is_creative else ["Music Bio & Press Kit", "Social AI"],
+                "steps": [
+                    f"Define target segment and messaging for '{g}'",
+                    "Import email-only target contacts into Smart CRM & Reachout",
+                    "Launch tracked outreach & review conversion telemetry weekly",
+                ],
+                "kpi": "Measurable 90-day milestone tracked in Smart CRM",
+            }
+            for g in fallback_goals
+        ]
         parsed = {
-            "headline": "Strategy draft (offline fallback)",
+            "headline": f"Cohesive 90-day growth & operations agenda for {biz_name}",
+            "cohesive_agenda": {
+                "summary": f"Unifies brand positioning, targeted outreach, and operational execution for {biz_name} across Intermaven's core suite.",
+                "phases": [
+                    {"phase": "Days 1-30: Foundation", "focus": "Lock in brand positioning, audience segments, and CRM target groups.", "apps": ["Brand Kit AI", "Smart CRM & Reachout"]},
+                    {"phase": "Days 31-60: Execution", "focus": "Run persona-tailored outreach, multi-platform content, and client invoicing.", "apps": ["Social AI", "Invoicing & Payments"]},
+                    {"phase": "Days 61-90: Scale", "focus": "Optimize highest-converting channels and formalize partnerships.", "apps": ["Smart CRM & Reachout", "Pitch Deck AI"]},
+                ],
+            },
+            "goal_paths": goal_paths,
             "channels": [
-                {"name": "Instagram", "priority": "primary", "why": "Visual discovery, broad African reach"},
-                {"name": "WhatsApp Business", "priority": "primary", "why": "Direct conversion & CRM-ready"},
+                {"name": "Email Outreach (Smart CRM)", "priority": "primary", "why": "Direct, trackable B2B & client conversion"},
+                {"name": "LinkedIn" if not is_creative else "Instagram", "priority": "primary", "why": "High-intent decision-maker & audience discovery"},
             ],
             "cadence": [
-                {"channel": "Instagram", "frequency": "4x/week"},
-                {"channel": "WhatsApp Business", "frequency": "weekly broadcast"},
+                {"channel": "Email Outreach (Smart CRM)", "frequency": "2x/week"},
+                {"channel": "LinkedIn" if not is_creative else "Instagram", "frequency": "3x/week"},
             ],
-            "content_pillars": ["Story", "Proof", "Offer"],
-            "kpis": [{"metric": "Followers", "target_90d": "+500"}, {"metric": "Inbound DMs", "target_90d": "20/wk"}],
+            "content_pillars": ["Authority & Proof", "Problem-Solution Insights", "Direct Offer"],
+            "kpis": [{"metric": "Qualified Leads", "target_90d": "+50"}, {"metric": "Outreach Reply Rate", "target_90d": "15%+"}],
             "first_30_days": [
-                "Audit & lock-in brand voice",
-                "Publish 4 short-form reels",
-                "Build a WhatsApp broadcast list of 50",
-                "Set up Intermaven Smart CRM with channel preference",
+                "Finalize brand positioning and tone in Brand Kit AI",
+                "Build and validate segmented target groups in Smart CRM & Reachout",
+                "Schedule core authority posts in Social AI Content Calendar",
+                "Configure client invoicing & payment links",
             ],
             "error": str(e),
         }

@@ -110,7 +110,7 @@ export default function WizardShell({ appId, appName, color = '#22d3ee', childre
         <div>
           <h2 style={{ margin: 0, color: '#f1f5f9', fontSize: 24, fontWeight: 700 }}>{appName}</h2>
           <p style={{ margin: '4px 0 0 0', color: '#94a3b8', fontSize: 13 }}>
-            {mode === 'wizard' ? 'Ayo will guide you through every step.' : 'Full controls — power-user mode.'}
+            {mode === 'wizard' ? 'Maven will guide you through every step.' : 'Full controls — power-user mode.'}
           </p>
         </div>
 
@@ -141,7 +141,7 @@ export default function WizardShell({ appId, appName, color = '#22d3ee', childre
 
       {!profileComplete && mode === 'wizard' && (
         <div data-testid="discovery-required" style={{ background: '#fde68a22', border: '1px solid #f59e0b66', borderRadius: '3px', padding: 14, marginBottom: 18, color: '#fde68a', fontSize: 13 }}>
-          Please complete your business discovery first so Ayo can personalize this wizard.
+          Please complete your business discovery first so Maven can personalize this wizard.
           <button onClick={() => setMode('advanced')} style={{ marginLeft: 8, background: 'transparent', border: 'none', color: '#22d3ee', cursor: 'pointer', textDecoration: 'underline' }}>
             Or use Advanced Settings now
           </button>
@@ -209,7 +209,7 @@ function WizardPanel({ appId, color, step, stepIndex, loading, wizardState, onFi
     return (
       <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '3px', padding: 28, textAlign: 'center' }}>
         <Loader2 size={20} className="spin" color={color} />
-        <div style={{ marginTop: 10, color: '#94a3b8', fontSize: 13 }}>Ayo is preparing your next step…</div>
+        <div style={{ marginTop: 10, color: '#94a3b8', fontSize: 13 }}>Maven is preparing your next step…</div>
         <style>{`@keyframes spin {to {transform: rotate(360deg);}} .spin{animation: spin 1s linear infinite;}`}</style>
       </div>
     );
@@ -328,7 +328,7 @@ function HowToPanel({ appId, topics, color }) {
 
                 <button onClick={() => fetchTip(t.title)} disabled={tipLoading[t.title]} data-testid={`howto-personalize-${i}`}
                   style={{ marginTop: 12, background: color, border: 'none', color: '#0f172a', padding: '6px 12px', borderRadius: '3px', cursor: 'pointer', fontWeight: 700, fontSize: 12 }}>
-                  {tipLoading[t.title] ? 'Personalizing…' : '✨ Personalize with Ayo'}
+                  {tipLoading[t.title] ? 'Personalizing…' : '✨ Personalize with Maven'}
                 </button>
                 {aiTip[t.title] && (
                   <div style={{ marginTop: 10, padding: 10, background: '#0b1220', border: `1px solid ${color}44`, borderRadius: '3px', fontSize: 12, color: '#e2e8f0', lineHeight: 1.55 }}>

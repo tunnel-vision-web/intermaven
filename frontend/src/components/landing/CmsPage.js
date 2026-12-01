@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Globe, Layers, RotateCcw, ShieldCheck, Zap, Check, ArrowRight, Server, Layout, Sparkles } from 'lucide-react';
+import { Globe, Layers, RotateCcw, ShieldCheck, Sliders, Check, ArrowRight, Server, Layout, Sparkles } from 'lucide-react';
 import PageHeader from './PageHeader';
 
 function CmsPage({ onOpenAuth }) {
@@ -34,7 +34,7 @@ function CmsPage({ onOpenAuth }) {
             className="btn btn-primary"
             style={{ padding: '12px 28px', fontSize: '15px', fontWeight: 'bold', background: '#10b981', color: '#000000', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
-            <Zap size={18} /> Sign In to Open CMS →
+            <Sliders size={18} /> Sign In to Open CMS →
           </button>
           <a
             href="/docs/cms-overview.md"

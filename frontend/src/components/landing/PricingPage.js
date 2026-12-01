@@ -205,7 +205,7 @@ function PricingPage({ portal = 'music', subdomainPage = null, onOpenAuth, onToa
       : 'Simple credit pricing for business tools and creative operations.';
 
   const valueProps = [
-    { icon: 'zap', color: 'var(--am)', title: 'Pay once', desc: 'No monthly fees. Buy credits when you need them.' },
+    { icon: 'card', color: 'var(--am)', title: 'Pay once', desc: 'No monthly fees. Buy credits when you need them.' },
     isWestern
       ? { icon: 'card', color: 'var(--gr)', title: 'Card-native payments', desc: 'Card, Apple Pay, Google Pay, PayPal. Credits load instantly.' }
       : { icon: 'mpesa', color: 'var(--gr)', title: 'Local payments', desc: 'M-Pesa, card, or PayPal. Credits load instantly.' },
@@ -280,7 +280,7 @@ function PricingPage({ portal = 'music', subdomainPage = null, onOpenAuth, onToa
           {/* Credit cost breakdown (dynamic) */}
           <div style={{ background: 'var(--ca)', border: '1px solid var(--b1)', borderRadius: 'var(--r)', padding: '24px', marginBottom: '32px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-              <FlatIcon name="zap" size={16} color="var(--am)" />
+              <FlatIcon name="card" size={16} color="var(--am)" />
               <span style={{ fontSize: '13px', fontWeight: '700' }}>What does 1 credit run cost?</span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px' }}>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Zap, ChevronDown, ChevronUp, ArrowRight, Star } from 'lucide-react';
+import { Sparkles, ChevronDown, ChevronUp, ArrowRight, Star } from 'lucide-react';
 import { INTERMAVEN_LOGO } from '../../imageRegistry';
 import { useRegion } from '../../RegionContext';
 import Navbar from './Navbar';
@@ -514,7 +514,7 @@ function AppLandingPage({ appId, onOpenAuth, onOpenSignIn }) {
         <h2 className="app-section-title">Simple pricing</h2>
         <div className="app-pricing-row">
           <div className="app-pricing-cost" style={{ color }}>
-            {cost > 0 ? <><Zap size={20} /> {cost} credits per run</> : <><Star size={20} /> Always free</>}
+            {cost > 0 ? <><Sparkles size={20} /> {cost} credits per run</> : <><Star size={20} /> Always free</>}
           </div>
           <div className="app-pricing-plans">
             {[

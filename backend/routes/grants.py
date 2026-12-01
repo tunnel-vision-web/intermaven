@@ -315,7 +315,7 @@ def _gather_user_grant_context(current_user: dict) -> Dict[str, Any]:
     if db is not None:
         biz_profile = db.business_profiles.find_one({"user_id": uid}) or {}
         if biz_profile.get("business_name") or biz_profile.get("industry") or biz_profile.get("audience"):
-            sources.append("Ayo Business Profile")
+            sources.append("Maven Business Profile")
 
         epk_doc = db.epks.find_one({"user_id": uid}) or db.epks.find_one({"user_id": str(uid)}) or {}
         if epk_doc.get("artist_name") or epk_doc.get("bio_short"):

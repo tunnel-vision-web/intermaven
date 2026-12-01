@@ -5,7 +5,7 @@ import FlatIcon from './FlatIcon';
 import AppHelpAiControls from './AppHelpAiControls';
 import { getPersonaMeta } from '../data/personasCatalog';
 import {
-  Copy, Download, Zap, Instagram, Facebook, Twitter, Linkedin, Video,
+  Copy, Download, Instagram, Facebook, Twitter, Linkedin, Video,
   Hash, Target, Repeat, Sparkles, Image, Play, AlignLeft, Grid,
   MessageCircle, Users, Calendar, Trash2, Check, ArrowRight, ArrowLeft, Plus
 } from 'lucide-react';
@@ -664,7 +664,7 @@ export default function SocialAI(props) {
                   onClick={handleGenerateCaptions}
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '8px', border: 'none', background: 'linear-gradient(135deg, #f43f5e, #a855f7)', color: '#fff', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
                 >
-                  <Zap size={15} /> {loading ? 'Generating with Maven AI...' : 'Generate Campaign Copy'}
+                  <Sparkles size={15} /> {loading ? 'Generating with Maven AI...' : 'Generate Campaign Copy'}
                 </button>
               </div>
             </div>

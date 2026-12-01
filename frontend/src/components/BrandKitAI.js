@@ -4,7 +4,7 @@ import FlatIcon from './FlatIcon';
 import AppHelpAiControls from './AppHelpAiControls';
 import { getPersonaMeta } from '../data/personasCatalog';
 import {
-  Copy, Download, Zap, Check, ArrowRight, ArrowLeft, Bookmark, Trash2, Sparkles
+  Copy, Download, Check, ArrowRight, ArrowLeft, Bookmark, Trash2, Sparkles
 } from 'lucide-react';
 
 const FALLBACK_VIBES = [
@@ -324,7 +324,7 @@ export default function BrandKitAI(props) {
                   <ArrowLeft size={15} /> Back
                 </button>
                 <button type="button" disabled={loading} onClick={handleGenerate} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '8px', border: 'none', background: 'linear-gradient(135deg, #10b981, #22d3ee)', color: '#061224', fontWeight: 800, fontSize: '13px', cursor: 'pointer' }}>
-                  <Zap size={15} /> {loading ? 'Analyzing 6 Dimensions...' : (config.cost === 0 ? 'Generate Brand Kit (Free in Beta)' : `Generate Brand Kit (${config.cost} Credits)`)}
+                  <Sparkles size={15} /> {loading ? 'Analyzing 6 Dimensions...' : (config.cost === 0 ? 'Generate Brand Kit (Free in Beta)' : `Generate Brand Kit (${config.cost} Credits)`)}
                 </button>
               </div>
             </div>

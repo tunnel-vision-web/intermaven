@@ -9,7 +9,7 @@ import {
   ChevronDown, ChevronUp, Edit2, Trash2, Shield, CreditCard,
   AlertCircle, CheckCircle, Clock, TrendingUp, TrendingDown,
   Eye, EyeOff, RefreshCw, Download, Upload, X, Plus,
-  MessageSquare, Activity, Zap, Bell, Mail, Phone,
+  MessageSquare, Activity, Sparkles, Bell, Mail, Phone,
   MoreHorizontal, ChevronLeft, ChevronRight, Star,
   Lock, Unlock, UserCheck, UserX, ArrowUp, ArrowDown,
   FileText, Globe, RotateCcw
@@ -292,7 +292,7 @@ function UsersPanel({ addToast, adminRole }) {
                   <div className="admin-row-actions">
                     <button className="admin-action-btn" title="View" onClick={() => setViewUser(u)}><Eye size={13} /></button>
                     <button className="admin-action-btn" title="Edit" onClick={() => setEditUser(u)}><Edit2 size={13} /></button>
-                    <button className="admin-action-btn" title="Credits" onClick={() => setCreditUser(u)}><Zap size={13} /></button>
+                    <button className="admin-action-btn" title="Credits" onClick={() => setCreditUser(u)}><CreditCard size={13} /></button>
                   </div>
                 </td>
               </tr>
@@ -379,7 +379,7 @@ function UserDetailModal({ user, onClose, onEdit, onCredit, addToast, onRefresh 
           </div>
           <div className="admin-user-detail-actions">
             <button className="admin-btn-sm" onClick={() => onEdit(user)}><Edit2 size={12} /> Edit</button>
-            <button className="admin-btn-sm" onClick={() => onCredit(user)}><Zap size={12} /> Credits</button>
+            <button className="admin-btn-sm" onClick={() => onCredit(user)}><CreditCard size={12} /> Credits</button>
             <button className="admin-btn-sm danger" onClick={handleSuspend}><UserX size={12} /> Suspend</button>
           </div>
         </div>
@@ -736,7 +736,7 @@ function AnalyticsPanel({ addToast }) {
         <StatCard label="Total Users" value={(stats.total_users || 0).toLocaleString()} icon={Users} color="#10b981" trend={stats.user_growth} />
         <StatCard label="Active (30d)" value={(stats.active_users || 0).toLocaleString()} icon={Activity} color="#22d3ee" />
         <StatCard label="New This Period" value={(stats.new_users || 0).toLocaleString()} icon={TrendingUp} color="#10b981" trend={stats.new_user_trend} />
-        <StatCard label="AI Runs" value={(stats.total_ai_runs || 0).toLocaleString()} icon={Zap} color="#f59e0b" />
+        <StatCard label="AI Runs" value={(stats.total_ai_runs || 0).toLocaleString()} icon={Sparkles} color="#f59e0b" />
         <StatCard label="Credits Granted" value={(stats.credits_granted || 0).toLocaleString()} icon={Star} color="#ec4899" />
         <StatCard label="Revenue (KES)" value={(stats.revenue || 0).toLocaleString()} icon={CreditCard} color="#10b981" trend={stats.revenue_trend} />
       </div>

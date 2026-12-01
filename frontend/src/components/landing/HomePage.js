@@ -55,10 +55,10 @@ const PORTALS = {
     ],
     ftitle: 'AI tools for every stage of your creative career',
     feats: [
-      { icon: 'brandkit', bg: 'rgba(124,111,247,.15)', t: 'AI Brand Kit Generator', d: 'Name, taglines, tone, colour direction, and positioning.', tag: 'Free · 10 credits', tc: '#c084fc', tb: 'rgba(124,111,247,.15)', appId: 'brandkit' },
-      { icon: 'musicbio', bg: 'rgba(34,211,238,.12)', t: 'Music Bio & Press Kit', d: 'Bio, press narrative, and media pitch for labels.', tag: 'Free · 15 credits', tc: '#22d3ee', tb: 'rgba(34,211,238,.12)', appId: 'musicbio' },
-      { icon: 'social', bg: 'rgba(244,63,94,.12)', t: 'Social AI', d: 'Multi-account social management and insights.', tag: 'Free · 2 accounts', tc: '#f43f5e', tb: 'rgba(244,63,94,.12)', appId: 'social' },
-      { icon: 'more', bg: 'rgba(16,185,129,.1)', t: 'More apps coming', d: 'EPK builder, distribution tracker, and more.', tag: 'View roadmap', tc: 'var(--mu)', tb: 'rgba(255,255,255,.06)', appId: null, dash: true }
+      { icon: 'brandkit', bg: 'rgba(124,111,247,.15)', t: 'AI Brand Kit Generator', d: '6-dimension brand name analysis, positioning statement, 3+ taglines, tone-of-voice rules, and colour direction in under 30 seconds.', tag: 'Free · 10 credits', tc: '#c084fc', tb: 'rgba(124,111,247,.15)', appId: 'brandkit' },
+      { icon: 'musicbio', bg: 'rgba(34,211,238,.12)', t: 'Music Bio & Press Kit', d: '100-word streaming bios, 250-word EPK bios, 3-paragraph press narratives, 150-word media pitches, and 3 interview angles.', tag: 'Free · 15 credits', tc: '#22d3ee', tb: 'rgba(34,211,238,.12)', appId: 'musicbio' },
+      { icon: 'social', bg: 'rgba(244,63,94,.12)', t: 'Social AI', d: 'Guided 3-step campaign wizard across 7 platforms & 23 formats with AI visuals, tiered hashtags, and Content Calendar scheduling.', tag: 'Free · 2 accounts', tc: '#f43f5e', tb: 'rgba(244,63,94,.12)', appId: 'social' },
+      { icon: 'more', bg: 'rgba(16,185,129,.1)', t: 'Full Creative Ecosystem', d: 'Sync Pitch AI, 181-DSP Distribution Tracker, Split Cascade Ledger, Lyric & Hook AI, and Tour Manager — all in one account.', tag: 'Explore apps', tc: 'var(--mu)', tb: 'rgba(255,255,255,.06)', appId: null, dash: true }
     ],
     btitle: 'Music & Creative App Marketplace',
     bsub: 'Standalone modules in a growing ecosystem for African artists.',
@@ -116,10 +116,10 @@ const PORTALS = {
     ],
     ftitle: 'AI and operational tools for Nairobi businesses',
     feats: [
-      { icon: 'crm', bg: 'rgba(59,130,246,.15)', t: 'Smart CRM & Reachout', d: 'Email-only target groups, persona playbooks & tracked reachout.', tag: 'Beta Free Credits', tc: '#60a5fa', tb: 'rgba(59,130,246,.15)', appId: 'smartcrm', page: '/smartcrm' },
-      { icon: 'brandkit', bg: 'rgba(14,148,153,.15)', t: 'Business Brand Kit AI', d: 'Brand foundation for SMEs and service businesses.', tag: 'Free · 10 credits', tc: '#22d3ee', tb: 'rgba(14,148,153,.15)', appId: 'brandkit', page: '/brandkit' },
-      { icon: 'social', bg: 'rgba(244,63,94,.12)', t: 'Social AI', d: 'Multi-account social management and AI insights.', tag: 'Free · 2 accounts', tc: '#f43f5e', tb: 'rgba(244,63,94,.12)', appId: 'social', page: '/social' },
-      { icon: 'invoicing', bg: 'rgba(245,158,11,.15)', t: 'Invoicing & Payments', d: 'M-Pesa invoices, card payments, billing management.', tag: 'Beta', tc: '#f59e0b', tb: 'rgba(245,158,11,.15)', appId: 'invoicing' }
+      { icon: 'crm', bg: 'rgba(59,130,246,.15)', t: 'Smart CRM & Reachout', d: 'Import & validate email-only target groups via CSV, run persona-adaptive playbooks, preview HTML campaigns, and track clicks, RSVPs, and attribution synced live with TuneMavens.', tag: 'Beta Free Credits', tc: '#60a5fa', tb: 'rgba(59,130,246,.15)', appId: 'smartcrm', page: '/smartcrm' },
+      { icon: 'brandkit', bg: 'rgba(14,148,153,.15)', t: 'Business Brand Kit AI', d: '6-dimension brand name evaluation, market positioning, 3+ taglines, tone-of-voice principles, and colour psychology built for Nairobi SMEs and service brands.', tag: 'Free · 10 credits', tc: '#22d3ee', tb: 'rgba(14,148,153,.15)', appId: 'brandkit', page: '/brandkit' },
+      { icon: 'social', bg: 'rgba(244,63,94,.12)', t: 'Social AI', d: 'Generate multi-variation copy across 7 platforms & 23 formats, create AI campaign visuals (1:1, 9:16, 16:9), apply reusable style presets, and schedule to your Content Calendar.', tag: 'Free · 2 accounts', tc: '#f43f5e', tb: 'rgba(244,63,94,.12)', appId: 'social', page: '/social' },
+      { icon: 'invoicing', bg: 'rgba(245,158,11,.15)', t: 'Invoicing & Payments', d: 'Multi-currency client invoicing with Pesapal/M-Pesa and Stripe payment links, automated invoice status tracking, and instant receipt delivery.', tag: 'Beta', tc: '#f59e0b', tb: 'rgba(245,158,11,.15)', appId: 'invoicing' }
     ],
     btitle: 'Business App Marketplace',
     bsub: 'Operational and AI tools for entrepreneurs, agencies, and creators.',
@@ -289,9 +289,9 @@ const SUBDOMAIN_PAGES = {
 };
 
 const FLAGSHIP_APPS = [
-  { title: 'Social AI', desc: 'Full-stack social content for every platform.', link: '/social', icon: 'social', iconColor: '#f43f5e', iconBg: 'rgba(244,63,94,0.12)' },
-  { title: 'Brand Kit AI', desc: 'Build your brand identity, voice, and visuals fast.', link: '/brandkit', icon: 'brandkit', iconColor: '#10b981', iconBg: 'rgba(124,111,247,0.12)' },
-  { title: 'Smart CRM', desc: 'Manage bookings, contacts, and revenue in one dashboard.', link: '/smartcrm', icon: 'crm', iconColor: '#10b981', iconBg: 'rgba(16,185,129,0.12)' },
+  { title: 'Social AI', desc: 'Guided 3-step campaign wizard across 7 platforms and 23 formats — generate hooks, tiered hashtags, AI campaign visuals (1:1, 9:16, 16:9), and schedule directly to your Content Calendar.', link: '/social', icon: 'social', iconColor: '#f43f5e', iconBg: 'rgba(244,63,94,0.12)' },
+  { title: 'Brand Kit AI', desc: 'Evaluate your brand name across 6 strategic dimensions and generate positioning statements, 3+ taglines, tone-of-voice principles, personality traits, and colour direction in under 30 seconds.', link: '/brandkit', icon: 'brandkit', iconColor: '#10b981', iconBg: 'rgba(124,111,247,0.12)' },
+  { title: 'Smart CRM & Reachout', desc: 'Import email-only target groups via CSV, tailor outreach with persona-adaptive playbooks, preview HTML campaigns & flyers, and track clicks, RSVPs, and attribution synced live with TuneMavens.', link: '/smartcrm', icon: 'crm', iconColor: '#10b981', iconBg: 'rgba(16,185,129,0.12)' },
 ];
 
 const SLIDE_DURATION = 12000;
@@ -581,14 +581,15 @@ function HomePage({ portal = 'music', subdomainPage = null, onOpenAppModal, onOp
         </div>
       </div>
 
-      {carouselItems.length > 0 && (
-        <div className="logo-carousel-section">
-          <div className="cn">
-            <div className="sl2">Trusted by</div>
-            <LogoCarousel items={carouselItems} />
-          </div>
+      <div className="logo-carousel-section">
+        <div className="cn">
+          <div className="sl2">Trusted by</div>
+          <LogoCarousel />
+          <p className="trusted-ecosystem-note" data-testid="trusted-ecosystem-note">
+            One unified login and shared credit wallet across Intermaven, TuneMavens, TuneStream, and SyncMavens — sign in once and spend your credits seamlessly on any platform.
+          </p>
         </div>
-      )}
+      </div>
 
       <div className="home-flagship" data-testid="flagship-apps">
         <div className="cn">

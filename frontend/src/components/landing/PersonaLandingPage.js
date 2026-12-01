@@ -52,54 +52,63 @@ export default function PersonaLandingPage({ onOpenAuth, onOpenSignIn }) {
           background: 'rgba(6, 8, 19, 0.94)',
           backdropFilter: 'blur(14px)',
           borderBottom: '1px solid var(--b1)',
-          padding: '10px 24px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          overflowX: 'auto',
-          whiteSpace: 'nowrap',
+          padding: '10px 0',
+          width: '100%',
+          boxSizing: 'border-box',
         }}
       >
-        <span style={{ color: 'var(--mu)', fontWeight: 700, fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.06em', marginRight: '4px' }}>
-          Seat:
-        </span>
-        {PERSONAS.map((r) => {
-          const isActive = r.key === meta.key;
-          return (
-            <Link
-              key={r.key}
-              to={`/for/${r.key}`}
-              style={{
-                padding: '6px 12px',
-                borderRadius: 'var(--r)',
-                textDecoration: 'none',
-                fontSize: '12px',
-                fontWeight: isActive ? 700 : 500,
-                color: isActive ? '#060813' : 'var(--tx)',
-                background: isActive ? r.accent : 'rgba(255,255,255,0.05)',
-                border: isActive ? `1px solid ${r.accent}` : '1px solid var(--b1)',
-              }}
-            >
-              {r.shortLabel}
-            </Link>
-          );
-        })}
-        <Link
-          to="/for"
+        <div
+          className="cn"
           style={{
-            marginLeft: 'auto',
-            padding: '6px 12px',
-            borderRadius: 'var(--r)',
-            textDecoration: 'none',
-            fontSize: '12px',
-            fontWeight: 600,
-            color: 'var(--a2)',
-            border: '1px solid rgba(34,211,238,0.3)',
-            background: 'rgba(34,211,238,0.08)',
+            display: 'flex',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '8px',
           }}
         >
-          All Personas
-        </Link>
+          <span style={{ color: 'var(--mu)', fontWeight: 700, fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.06em', marginRight: '4px' }}>
+            Seat:
+          </span>
+          {PERSONAS.map((r) => {
+            const isActive = r.key === meta.key;
+            return (
+              <Link
+                key={r.key}
+                to={`/for/${r.key}`}
+                style={{
+                  padding: '6px 11px',
+                  borderRadius: '3px',
+                  textDecoration: 'none',
+                  fontSize: '12px',
+                  fontWeight: isActive ? 700 : 500,
+                  color: isActive ? '#060813' : 'var(--tx)',
+                  background: isActive ? r.accent : 'rgba(255,255,255,0.05)',
+                  border: isActive ? `1px solid ${r.accent}` : '1px solid var(--b1)',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {r.shortLabel}
+              </Link>
+            );
+          })}
+          <Link
+            to="/for"
+            style={{
+              marginLeft: 'auto',
+              padding: '6px 12px',
+              borderRadius: '3px',
+              textDecoration: 'none',
+              fontSize: '12px',
+              fontWeight: 600,
+              color: 'var(--a2)',
+              border: '1px solid rgba(34,211,238,0.3)',
+              background: 'rgba(34,211,238,0.08)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            All Personas
+          </Link>
+        </div>
       </nav>
 
       <section style={{ padding: '28px 0 64px' }}>
@@ -167,7 +176,7 @@ export default function PersonaLandingPage({ onOpenAuth, onOpenSignIn }) {
                     style={{
                       width: '28px',
                       height: '28px',
-                      borderRadius: '6px',
+                      borderRadius: '3px',
                       background: `${meta.accent}22`,
                       color: meta.accent,
                       fontWeight: 800,

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth, api } from '../App';
 import { 
-  Home, Zap, Users, FileText, HardDrive, Settings, LogOut,
+  Home, Users, FileText, HardDrive, Settings, LogOut,
   Palette, Music, Share2, Film, Presentation, Bell,
   TrendingUp, Download, Upload, BarChart3, DollarSign, UserPlus,
   BookOpen, Sparkles, Library, ShoppingBag, Plug, Smartphone, Receipt,
@@ -64,7 +64,7 @@ const AVATAR_PRESETS = [
   { id: 'business', emoji: '💼', label: 'Business' },
   { id: 'producer', emoji: '🎛️', label: 'Producer' },
   { id: 'vocalist', emoji: '🎤', label: 'Vocalist' },
-  { id: 'admin', emoji: '⚡', label: 'Admin' }
+  { id: 'admin', emoji: '🛡️', label: 'Admin' }
 ];
 
 function Dashboard({ initialPanel = 'overview' }) {
@@ -1082,7 +1082,7 @@ function Dashboard({ initialPanel = 'overview' }) {
               {/* Upgrade Banner */}
               <div style={{ backgroundColor: '#1e2937', borderRadius: '3px', padding: '28px', marginBottom: '28px', border: '1px solid #334155' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '24px' }}>
-                  <Zap size={52} color="#22d3ee" />
+                  <Sparkles size={52} color="#22d3ee" />
                   <div style={{ flex: 1 }}>
                     <h3 style={{ margin: '0 0 12px 0', fontSize: '24px', color: '#e2e8f0' }}>Ready to unlock more power?</h3>
                     <p style={{ margin: 0, color: '#cbd5e1', lineHeight: '1.6', fontSize: '16px' }}>

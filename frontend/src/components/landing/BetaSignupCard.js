@@ -14,7 +14,7 @@ const BETA_APPS = {
   lead_gen: {
     id: 'lead_gen',
     name: 'Lead Generation AI',
-    icon: 'zap',
+    icon: 'crm',
     color: '#5b7795',
     desc: 'AI-powered lead generation and prospecting for your creative business.',
     portal: 'both'

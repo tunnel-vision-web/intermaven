@@ -1,24 +1,26 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+
+const ECOSYSTEM_PARTNERS = [
+  { src: '/images/logos/trusted/tunemavens.png', alt: 'TuneMavens', link: 'https://tunemavens.com' },
+  { src: '/images/logos/trusted/tunestream.png', alt: 'TuneStream', link: 'https://tunestream.co' },
+  { src: '/images/logos/trusted/syncmavens.png', alt: 'SyncMavens', link: 'https://syncmavens.com' },
+];
 
 function LogoCarousel() {
-  const items = [
-    { src: './images/logos/trusted/logo1.svg', alt: 'Creative Co', link: '/apps' },
-    { src: './images/logos/trusted/logo2.svg', alt: 'Studio A', link: '/apps' },
-    { src: './images/logos/trusted/logo3.svg', alt: 'Apex Media', link: '/apps' },
-  ];
-
   return (
     <div className="logo-carousel" data-testid="logo-carousel">
-      {items.map((item, index) => (
-        <Link
-          key={`${item.alt}-${index}`}
-          to={item.link}
+      {ECOSYSTEM_PARTNERS.map((item) => (
+        <a
+          key={item.alt}
+          href={item.link}
+          target="_blank"
+          rel="noopener noreferrer"
           className="logo-carousel-item"
-          title={item.alt}
+          title={`Visit ${item.alt}`}
+          aria-label={`Visit ${item.alt} (${item.link})`}
         >
           <img src={item.src} alt={item.alt} />
-        </Link>
+        </a>
       ))}
     </div>
   );

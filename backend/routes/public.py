@@ -41,6 +41,48 @@ async def subscribe_newsletter(data: NewsletterSubscribe):
     return {"success": True, "message": "Successfully subscribed"}
 
 
+# ============== CONTACT INQUIRIES ==============
+
+class ContactInquiry(BaseModel):
+    name: str
+    email: EmailStr
+    message: str
+
+
+@router.post("/api/public/contact")
+async def submit_contact_inquiry(data: ContactInquiry):
+    clean_name = data.name.strip()
+    clean_message = data.message.strip()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="Full name is required")
+    if not clean_message:
+        raise HTTPException(status_code=400, detail="Message is required")
+
+    now = datetime.now(timezone.utc)
+    if db is not None:
+        db.contact_messages.insert_one({
+            "name": clean_name,
+            "email": data.email.lower(),
+            "message": clean_message,
+            "source": "About Page Contact Form",
+            "status": "new",
+            "created_at": now,
+        })
+
+    sync_lead_to_smart_crm(
+        email=data.email,
+        name=clean_name,
+        source="About Page Contact Form",
+        system_key="inbound_contact_inquiries",
+        group_name="Contact Form Inquiries",
+        group_description="Inbound messages submitted via the Intermaven About page contact form.",
+        list_type="contact_inquiry",
+        notes=clean_message,
+    )
+
+    return {"success": True, "message": "Message received! We'll get back to you shortly."}
+
+
 # ============== BETA SIGNUPS ==============
 
 class BetaSignup(BaseModel):
