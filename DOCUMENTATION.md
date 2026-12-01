@@ -84,7 +84,7 @@ Both portals share a single authentication layer, credit system, database, and A
 - Support ticket system with AI auto-response
 - Forum posts
 - Admin Panel — full user management, credit granting, audit logging, analytics, system settings
-- CRM and Communications — contacts, campaigns, direct messaging via Twilio, inbound webhook
+- CRM and Communications — contacts, email-only target groups, 5-step Reachout Wizard campaigns via Resend, direct WhatsApp via Meta Cloud API / `wa.me`, inbound webhook (`/api/crm/whatsapp/webhook`)
 - EPK routes — create, update, publish, username check, public page, analytics
 - File Management routes — files, folders, storage info, download URLs, share links
 
@@ -115,8 +115,8 @@ Collections active: users, notifications, ai_runs, activities, transactions, bet
 | Item | Blocker |
 |------|---------|
 | Live payments | Pesapal credentials |
-| WhatsApp/SMS messaging | Twilio credentials |
-| Email campaigns | Resend API key |
+| WhatsApp messaging | Meta WhatsApp Cloud API (`WHATSAPP_API_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`) or `wa.me` fallback |
+| Email campaigns | Resend API key (`RESEND_API_KEY`, `RESEND_FROM`) |
 | File uploads | Cloud storage (S3/GCS/R2) wiring |
 | Hero and header images | Image assets from designer |
 | App icons (PNG) | Icons from designer |
@@ -125,8 +125,8 @@ Collections active: users, notifications, ai_runs, activities, transactions, bet
 ## 2.3 Go-Live Checklist
 
 - [ ] Pesapal credentials added to Railway environment variables
-- [ ] Twilio credentials added to Railway environment variables
-- [ ] Resend API key added to Railway environment variables
+- [ ] Meta WhatsApp Cloud API credentials added to environment variables (optional; falls back to `wa.me` ledger)
+- [ ] Resend API key (`RESEND_API_KEY`, `RESEND_FROM`) added to environment variables
 - [ ] Cloud storage configured and /api/files/upload endpoint wired
 - [ ] Hero images uploaded to public/images/hero/intermaven/
 - [ ] Header images uploaded to public/images/headers/intermaven/
@@ -153,7 +153,7 @@ Collections active: users, notifications, ai_runs, activities, transactions, bet
 | Database | MongoDB (Railway) | Document store |
 | AI Engine | Claude Sonnet 4.5 via Emergent | All AI generation |
 | Payments | Pesapal | KES, M-Pesa, cards |
-| Messaging | Twilio | WhatsApp and SMS (inbound and outbound) |
+| Messaging | Meta WhatsApp Cloud API / `wa.me` | WhatsApp direct & Cloud API (inbound and outbound; Twilio eliminated) |
 | Email | Resend | Transactional and campaigns |
 | File Storage | S3 / GCS / Cloudflare R2 | Asset uploads |
 | Frontend Hosting | Hostinger Shared (public_html) | Static React build |
@@ -184,7 +184,7 @@ Payments:    /api/payments/initiate | /api/payments/callback
 Admin:       /api/admin/users | /api/admin/analytics/* | /api/admin/audit-log
              /api/admin/users/:id/grant-credits | /api/admin/settings
 CRM:         /api/crm/contacts | /api/crm/campaigns | /api/crm/messages/*
-             /api/crm/twilio/webhook
+             /api/crm/whatsapp/webhook
 EPK:         /api/epk/my | /api/epk/create | /api/epk/:id
              /api/epk/public/:username | /api/epk/:id/analytics
 Files:       /api/files | /api/files/upload | /api/files/:id/download
@@ -1388,7 +1388,7 @@ Mother-CMS is positioned as a **product differentiator** in addition to internal
 ## 15.2 Single Source of Truth (Shared MongoDB + JWT + Protocols)
 - **Database & Auth:** Intermaven and TuneMavens share `MONGO_URL` (`intermaven`) and `JWT_SECRET`. SSO (`backend/routes/sso.py`) registers `intermaven` (`localhost:3005`, `intermaven.io`), `tunemavens` (`localhost:3000`, `tunemavens.com`), `tunestream` (`localhost:3001`, `tunestream.co`), and `syncmavens` (`localhost:3002`, `syncmavens.com`).
 - **Distribution Tracker (`backend/routes/distro.py`, `outlets_data.py`, `DistroPanel.js`):** Reconciled to TuneMavens' 15-route, 181-outlet DDEX 3.8 pipeline.
-- **Smart CRM & Reachout (`backend/routes/crm_smart.py`, `services/reachout_service.py`, `CRMPanel.js`):** Reconciled to TuneMavens' 53-route Smart CRM & Reachout engine (Email-Only Target Groups, CSV import, Persona Playbooks, HTML Preview, Dispatch, Attribution, and In-App Inbox). Pitch Deck AI lives exclusively on TuneMavens.
+- **Smart CRM & 5-Step Reachout Wizard (`backend/routes/crm_smart.py`, `services/reachout_service.py`, `services/whatsapp_service.py`, `SmartCrmStudioPanel.jsx`, `EmailReachoutManager.jsx`, `ReachoutLandingView.jsx`):** Full TuneMavens parity with Email-Only Target Groups, CSV/TSV/JSON import, Intermaven Business Personas & Product/Service category dropdowns, Visual/HTML/Split rich editor with session save/resume, Resend email dispatch with 1-click Retry, `GET /api/crm/campaigns/{id}/tracking` drill-down, 90-day affiliate attribution (`/reachout/:token`), dual notifications, and Meta WhatsApp Cloud / `wa.me` messaging (Twilio eliminated). Verified by `backend/tests/test_crm_reachout.py`.
 - **AI Assistant (Maven):** Renamed from Ayo to Maven across frontend and backend (`MavenChat.js`, `AppHelpAiControls.js`, `backend/routes/support.py` `/api/support/ask-ai`).
 
 ## 15.3 Platform-Wide Personas & Landing Pages

@@ -29,6 +29,7 @@ import GeoWelcomeToast from './components/landing/GeoWelcomeToast';
 import SSOAuthorizePage from './components/SSOAuthorizePage';
 import EmbedAppPage from './components/EmbedAppPage';
 import { SEORouteListener } from './components/SEO';
+import ReachoutLandingView from './views/landing/ReachoutLandingView';
 
 // Context
 const AuthContext = createContext(null);
@@ -466,6 +467,8 @@ function App() {
             
             {/* EPK Public Page */}
             <Route path="/artist/:username" element={<EPKPublicPage />} />
+            {/* Smart CRM Reachout Landing Resolver */}
+            <Route path="/reachout/:token" element={<ReachoutLandingView />} />
           </Routes>
           
           {/* Maven Chat Assistant - shows on all pages */}

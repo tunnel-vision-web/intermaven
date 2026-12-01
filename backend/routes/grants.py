@@ -830,15 +830,15 @@ async def save_or_submit_grant_application(
     user_phone = (req.applicant_phone or current_user.get("phone") or "").strip()
     if is_submitting and req.notify_whatsapp and user_phone:
         try:
-            from routes.crm import send_twilio_message
-            wa_res = await send_twilio_message(
-                user_phone,
-                f"Intermaven Grants: Your proposal '{req.project_name}' for {grant['title']} ({tracking_ref}) is now tracked as SUBMITTED. Next follow-up: {followup_date}.",
-                channel="whatsapp",
+            from services.whatsapp_service import send_whatsapp
+            wa_res = send_whatsapp(
+                phone=user_phone,
+                message=f"Intermaven Grants: Your proposal '{req.project_name}' for {grant['title']} ({tracking_ref}) is now tracked as SUBMITTED. Next follow-up: {followup_date}.",
+                event_type="grant_submission",
             )
             delivery_report["whatsapp"] = wa_res
         except Exception:
-            delivery_report["whatsapp"] = {"success": False, "mode": "logged"}
+            delivery_report["whatsapp"] = {"status": "logged"}
 
     # Sync funder contact into Smart CRM so outreach stays unified
     if is_submitting and req.sync_to_crm and target_recipient:
@@ -993,13 +993,13 @@ async def send_or_log_grant_communication(
             text_body=req.body,
         )
         delivery_status = res.get("mode", "sent")
-    elif channel in ("whatsapp", "sms"):
+    elif channel == "whatsapp":
         target_phone = recipient or doc.get("applicant_phone") or current_user.get("phone", "")
         if target_phone:
             try:
-                from routes.crm import send_twilio_message
-                tw_res = await send_twilio_message(target_phone, req.body, channel=channel)
-                delivery_status = "live_twilio" if tw_res.get("success") else "logged_ready"
+                from services.whatsapp_service import send_whatsapp
+                wa_res = send_whatsapp(phone=target_phone, message=req.body, event_type="grant_followup")
+                delivery_status = wa_res.get("provider", "whatsapp_direct_gateway")
             except Exception:
                 delivery_status = "logged_ready"
 

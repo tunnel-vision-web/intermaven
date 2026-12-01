@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Header
 from pydantic import BaseModel, EmailStr
 
 from config import db
-from utils import get_current_user
+from utils import get_current_user, get_optional_user
 from services.crm_ingest import sync_lead_to_smart_crm
 
 try:
@@ -213,8 +213,37 @@ async def crm_list_contacts(
     page: int = 1, per_page: int = 25,
     search: Optional[str] = None,
     tag: Optional[str] = None,
-    current_user: dict = Depends(get_current_user)
+    creator_username: Optional[str] = None,
+    current_user: Optional[dict] = Depends(get_optional_user)
 ):
+    """List CRM leads/contacts from db.crm_leads (and db.contacts for authenticated owners)."""
+    if creator_username or not current_user:
+        lead_query = {}
+        if creator_username:
+            lead_query["creator_username"] = creator_username
+        if search:
+            lead_query["$or"] = [
+                {"first_name": {"$regex": search, "$options": "i"}},
+                {"last_name": {"$regex": search, "$options": "i"}},
+                {"name": {"$regex": search, "$options": "i"}},
+                {"email": {"$regex": search, "$options": "i"}},
+                {"phone": {"$regex": search, "$options": "i"}},
+            ]
+        if tag:
+            lead_query["tags"] = tag
+        total = db.crm_leads.count_documents(lead_query)
+        skip = (page - 1) * per_page
+        leads_cursor = db.crm_leads.find(lead_query).sort("created_at", -1).skip(skip).limit(per_page)
+        leads = []
+        for c in leads_cursor:
+            c["id"] = str(c.pop("_id"))
+            if isinstance(c.get("created_at"), datetime):
+                c["created_at"] = c["created_at"].isoformat()
+            if isinstance(c.get("updated_at"), datetime):
+                c["updated_at"] = c["updated_at"].isoformat()
+            leads.append(c)
+        return {"contacts": leads, "leads": leads, "total": total}
+
     query = {"owner_id": current_user["_id"], "deleted": {"$ne": True}}
 
     # Auto-seed agency leads if contacts database is empty
@@ -248,31 +277,78 @@ async def crm_list_contacts(
         if isinstance(c.get("updated_at"), datetime):
             c["updated_at"] = c["updated_at"].isoformat()
         contacts.append(c)
+
+    # Also include creator's crm_leads if any
+    username = current_user.get("username") or current_user.get("email")
+    if username:
+        lead_docs = list(db.crm_leads.find({"creator_username": username}).sort("created_at", -1).limit(50))
+        existing_emails = {c.get("email") for c in contacts if c.get("email")}
+        for ld in lead_docs:
+            if ld.get("email") and ld.get("email") in existing_emails:
+                continue
+            ld["id"] = str(ld.pop("_id"))
+            if isinstance(ld.get("created_at"), datetime):
+                ld["created_at"] = ld["created_at"].isoformat()
+            contacts.append(ld)
+
     return {"contacts": contacts, "total": total}
 
 
 @router.post("/api/crm/contacts")
-async def crm_create_contact(data: ContactCreate, current_user: dict = Depends(get_current_user)):
-    if not data.email and not data.phone:
+async def crm_create_contact(data: dict, current_user: Optional[dict] = Depends(get_optional_user)):
+    email = (data.get("email") or "").strip().lower() or None
+    phone = (data.get("phone") or "").strip() or None
+    if not email and not phone:
         raise HTTPException(400, "Email or phone required")
-    contact = {
-        "owner_id": current_user["_id"],
-        "first_name": data.first_name,
-        "last_name": data.last_name,
-        "email": data.email.lower() if data.email else None,
-        "phone": data.phone,
-        "company": data.company,
-        "job_title": data.job_title,
-        "tags": data.tags or [],
-        "source": data.source,
-        "notes": [{"text": data.notes_text, "created_at": datetime.now(timezone.utc)}] if data.notes_text else [],
-        "engagement": {"emails_sent": 0, "emails_opened": 0, "emails_clicked": 0, "whatsapp_messages": 0, "sms_messages": 0},
-        "status": "active",
-        "created_at": datetime.now(timezone.utc),
-        "updated_at": datetime.now(timezone.utc),
+
+    first_name = (data.get("first_name") or "").strip()
+    last_name = (data.get("last_name") or "").strip()
+    full_name = (data.get("name") or f"{first_name} {last_name}".strip() or "Lead").strip()
+    if not first_name and full_name:
+        parts = full_name.split(" ", 1)
+        first_name = parts[0]
+        last_name = parts[1] if len(parts) > 1 else ""
+
+    now = datetime.now(timezone.utc)
+    lead_doc = {
+        "creator_username": data.get("creator_username") or (current_user.get("username") if current_user else None) or "admin",
+        "first_name": first_name,
+        "last_name": last_name,
+        "name": full_name,
+        "email": email,
+        "phone": phone,
+        "preferred_comm_method": data.get("preferred_comm_method") or "email",
+        "message": data.get("message") or data.get("notes_text") or "",
+        "source": data.get("source") or "smart_crm",
+        "status": data.get("status") or "new",
+        "tags": data.get("tags") or [],
+        "created_at": now,
     }
-    result = db.contacts.insert_one(contact)
-    return {"id": str(result.inserted_id), "success": True}
+    lead_res = db.crm_leads.insert_one(lead_doc)
+
+    if current_user:
+        contact = {
+            "owner_id": current_user["_id"],
+            "first_name": first_name,
+            "last_name": last_name,
+            "email": email,
+            "phone": phone,
+            "company": data.get("company"),
+            "job_title": data.get("job_title"),
+            "tags": data.get("tags") or [],
+            "source": data.get("source") or "smart_crm",
+            "notes": [{"text": data.get("notes_text") or data.get("message"), "created_at": now}] if (data.get("notes_text") or data.get("message")) else [],
+            "engagement": {"emails_sent": 0, "emails_opened": 0, "emails_clicked": 0, "whatsapp_messages": 0, "sms_messages": 0},
+            "status": "active",
+            "created_at": now,
+            "updated_at": now,
+        }
+        db.contacts.insert_one(contact)
+
+    lead_doc["id"] = str(lead_res.inserted_id)
+    lead_doc.pop("_id", None)
+    lead_doc["created_at"] = now.isoformat()
+    return {"id": lead_doc["id"], "success": True, "contact": lead_doc}
 
 
 @router.put("/api/crm/contacts/{contact_id}")
@@ -328,69 +404,7 @@ async def crm_contact_messages(contact_id: str, current_user: dict = Depends(get
     return {"messages": list(reversed(msgs))}
 
 
-# ============== CRM — CAMPAIGNS ==============
-
-class CampaignCreate(BaseModel):
-    channel: str  # email, whatsapp, sms
-    subject: Optional[str] = None
-    body: str
-    campaign_type: Optional[str] = "custom"
-    recipient_type: str = "all"  # all, tag, plan
-    tag_filter: Optional[str] = None
-    plan_filter: Optional[str] = None
-    scheduled_at: Optional[str] = None
-    scheduled: Optional[bool] = False
-
-
-@router.get("/api/crm/campaigns")
-async def crm_list_campaigns(current_user: dict = Depends(get_current_user)):
-    campaigns = list(db.crm_campaigns.find({"owner_id": current_user["_id"]}).sort("created_at", -1).limit(50))
-    for c in campaigns:
-        c["id"] = str(c.pop("_id"))
-        c.pop("owner_id", None)
-        for field in ["created_at", "sent_at", "scheduled_at"]:
-            if isinstance(c.get(field), datetime):
-                c[field] = c[field].isoformat()
-    return {"campaigns": campaigns}
-
-
-@router.post("/api/crm/campaigns")
-async def crm_create_campaign(data: CampaignCreate, current_user: dict = Depends(get_current_user)):
-    contact_query = {"owner_id": current_user["_id"], "deleted": {"$ne": True}, "status": "active"}
-    if data.recipient_type == "tag" and data.tag_filter:
-        contact_query["tags"] = data.tag_filter
-
-    recipient_count = db.contacts.count_documents(contact_query)
-    status = "scheduled" if data.scheduled and data.scheduled_at else "sent"
-
-    campaign = {
-        "owner_id": current_user["_id"],
-        "channel": data.channel,
-        "subject": data.subject,
-        "body": data.body,
-        "campaign_type": data.campaign_type,
-        "recipient_type": data.recipient_type,
-        "tag_filter": data.tag_filter,
-        "recipients": recipient_count,
-        "status": status,
-        "stats": {"sent": 0, "delivered": 0, "opened": 0, "clicked": 0, "failed": 0},
-        "created_at": datetime.now(timezone.utc),
-        "sent_at": datetime.now(timezone.utc) if status == "sent" else None,
-        "scheduled_at": datetime.fromisoformat(data.scheduled_at) if data.scheduled_at else None,
-    }
-    result = db.crm_campaigns.insert_one(campaign)
-    campaign_id = result.inserted_id
-
-    if status == "sent":
-        db.crm_campaigns.update_one({"_id": campaign_id}, {"$set": {"stats.sent": recipient_count}})
-
-    return {"id": str(campaign_id), "success": True, "recipients": recipient_count, "status": status}
-
-
-@router.delete("/api/crm/campaigns/{campaign_id}")
-async def crm_delete_campaign(campaign_id: str, current_user: dict = Depends(get_current_user)):
-    db.crm_campaigns.delete_one({"_id": ObjectId(campaign_id), "owner_id": current_user["_id"]})
-    return {"success": True}
+# Legacy /api/crm/campaigns routes removed here — handled by backend/routes/crm_smart.py
 
 
 # ============== CRM — MESSAGING ==============
@@ -409,27 +423,36 @@ class DirectMessageDirect(BaseModel):
     subject: Optional[str] = None
 
 
-async def send_twilio_message(to: str, body: str, channel: str):
-    """Send via Twilio - requires TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN"""
-    account_sid = os.environ.get("TWILIO_ACCOUNT_SID")
-    auth_token = os.environ.get("TWILIO_AUTH_TOKEN")
-    if not account_sid or not auth_token:
-        return {"success": False, "error": "Twilio credentials not configured"}
-    try:
-        from_number = os.environ.get("TWILIO_WHATSAPP_NUMBER") if channel == "whatsapp" else os.environ.get("TWILIO_SMS_NUMBER")
-        to_number = f"whatsapp:{to}" if channel == "whatsapp" else to
-        async with httpx.AsyncClient() as client:
-            response = await client.post(
-                f"https://api.twilio.com/2010-04-01/Accounts/{account_sid}/Messages.json",
-                data={"From": from_number, "To": to_number, "Body": body},
-                auth=(account_sid, auth_token)
+async def dispatch_crm_channel_message(to: str, body: str, channel: str, subject: Optional[str] = None):
+    """Dispatch CRM message using TuneMavens providers: Resend (email) or Meta/wa.me (whatsapp)."""
+    ch = (channel or "").strip().lower()
+    if ch == "email":
+        try:
+            from account_setup import send_email
+            status_val = send_email(
+                to=to,
+                subject=subject or "Intermaven Message",
+                html=f"<p>{body}</p>",
+                text=body,
+                event_type="crm_direct_message",
             )
-            if response.status_code in [200, 201]:
-                data = response.json()
-                return {"success": True, "sid": data.get("sid"), "status": data.get("status")}
-            return {"success": False, "error": response.text}
-    except Exception as e:
-        return {"success": False, "error": str(e)}
+            return {"success": status_val == "sent", "status": status_val, "provider": "resend"}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+    if ch == "whatsapp":
+        try:
+            from services.whatsapp_service import send_whatsapp
+            wa_res = send_whatsapp(phone=to, message=body, event_type="crm_direct_message")
+            return {
+                "success": wa_res.get("status") in ("sent", "staged"),
+                "status": wa_res.get("status"),
+                "provider": wa_res.get("provider"),
+                "direct_url": wa_res.get("direct_url"),
+                "provider_id": wa_res.get("provider_msg_id") or wa_res.get("comm_id"),
+            }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+    return {"success": False, "error": "SMS is disabled; only Email (Resend) and WhatsApp (Meta / wa.me) are supported."}
 
 
 @router.post("/api/crm/messages/send")
@@ -438,11 +461,11 @@ async def crm_send_message(data: DirectMessage, current_user: dict = Depends(get
     if not contact:
         raise HTTPException(404, "Contact not found")
 
-    to = contact.get("phone") if data.channel in ["whatsapp", "sms"] else contact.get("email")
+    to = contact.get("phone") if data.channel == "whatsapp" else contact.get("email")
     if not to:
         raise HTTPException(400, f"Contact has no {data.channel} address")
 
-    result = await send_twilio_message(to, data.body, data.channel)
+    result = await dispatch_crm_channel_message(to, data.body, data.channel, subject=data.subject)
 
     msg_record = {
         "owner_id": current_user["_id"],
@@ -451,22 +474,24 @@ async def crm_send_message(data: DirectMessage, current_user: dict = Depends(get
         "direction": "outbound",
         "to": to,
         "body": data.body,
-        "status": "sent" if result.get("success") else "failed",
-        "twilio_sid": result.get("sid"),
+        "status": result.get("status") or ("sent" if result.get("success") else "failed"),
+        "provider": result.get("provider"),
+        "provider_id": result.get("provider_id"),
+        "direct_url": result.get("direct_url"),
         "created_at": datetime.now(timezone.utc)
     }
     db.crm_messages.insert_one(msg_record)
 
     if result.get("success"):
-        inc_field = "engagement.whatsapp_messages" if data.channel == "whatsapp" else f"engagement.{data.channel}_messages"
+        inc_field = "engagement.whatsapp_messages" if data.channel == "whatsapp" else "engagement.emails_sent"
         db.contacts.update_one({"_id": ObjectId(data.contact_id)}, {"$inc": {inc_field: 1}})
 
-    return {"success": result.get("success"), "error": result.get("error")}
+    return {"success": result.get("success"), "error": result.get("error"), "direct_url": result.get("direct_url")}
 
 
 @router.post("/api/crm/messages/send-direct")
 async def crm_send_direct(data: DirectMessageDirect, current_user: dict = Depends(get_current_user)):
-    result = await send_twilio_message(data.to, data.body, data.channel)
+    result = await dispatch_crm_channel_message(data.to, data.body, data.channel, subject=data.subject)
 
     db.crm_messages.insert_one({
         "owner_id": current_user["_id"],
@@ -475,11 +500,13 @@ async def crm_send_direct(data: DirectMessageDirect, current_user: dict = Depend
         "direction": "outbound",
         "to": data.to,
         "body": data.body,
-        "status": "sent" if result.get("success") else "failed",
-        "twilio_sid": result.get("sid"),
+        "status": result.get("status") or ("sent" if result.get("success") else "failed"),
+        "provider": result.get("provider"),
+        "provider_id": result.get("provider_id"),
+        "direct_url": result.get("direct_url"),
         "created_at": datetime.now(timezone.utc)
     })
-    return {"success": result.get("success"), "error": result.get("error")}
+    return {"success": result.get("success"), "error": result.get("error"), "direct_url": result.get("direct_url")}
 
 
 @router.get("/api/crm/messages/recent")
@@ -495,14 +522,14 @@ async def crm_recent_messages(current_user: dict = Depends(get_current_user)):
     return {"messages": msgs}
 
 
-@router.post("/api/crm/twilio/webhook")
-async def twilio_inbound_webhook(request_data: dict):
-    """Receives inbound WhatsApp/SMS replies from Twilio"""
-    from_number = request_data.get("From", "").replace("whatsapp:", "")
-    body = request_data.get("Body", "")
-    channel = "whatsapp" if "whatsapp" in request_data.get("From", "") else "sms"
+@router.post("/api/crm/whatsapp/webhook")
+async def whatsapp_inbound_webhook(request_data: dict):
+    """Receives inbound WhatsApp replies (Meta Cloud API webhook)."""
+    from_number = (request_data.get("from") or request_data.get("From") or "").replace("whatsapp:", "")
+    body = request_data.get("body") or request_data.get("Body") or ""
+    channel = "whatsapp"
 
-    contact = db.contacts.find_one({"phone": from_number})
+    contact = db.contacts.find_one({"phone": from_number}) if from_number else None
 
     msg_record = {
         "channel": channel,
@@ -516,8 +543,7 @@ async def twilio_inbound_webhook(request_data: dict):
     db.crm_messages.insert_one(msg_record)
 
     if contact:
-        inc_field = "engagement.whatsapp_messages" if channel == "whatsapp" else "engagement.sms_messages"
-        db.contacts.update_one({"_id": contact["_id"]}, {"$inc": {inc_field: 1}})
+        db.contacts.update_one({"_id": contact["_id"]}, {"$inc": {"engagement.whatsapp_messages": 1}})
 
     return {"success": True}
 

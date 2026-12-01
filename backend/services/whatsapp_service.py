@@ -2,8 +2,7 @@
 
 Provides outbound WhatsApp messaging via:
 1. Meta WhatsApp Cloud API (when WHATSAPP_API_TOKEN & WHATSAPP_PHONE_NUMBER_ID are set)
-2. Twilio WhatsApp API (when TWILIO_ACCOUNT_SID & TWILIO_AUTH_TOKEN are set)
-3. Direct Click-to-Chat protocol (wa.me) & Automated Audit Ledger in db.communications
+2. Direct Click-to-Chat protocol (wa.me) & Automated Audit Ledger in db.communications
 """
 from __future__ import annotations
 
@@ -24,10 +23,6 @@ logger = logging.getLogger("tunemavens.whatsapp")
 WHATSAPP_API_TOKEN = os.environ.get("WHATSAPP_API_TOKEN", "").strip()
 WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "").strip()
 WHATSAPP_BUSINESS_ACCOUNT_ID = os.environ.get("WHATSAPP_BUSINESS_ACCOUNT_ID", "").strip()
-
-TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
-TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
-TWILIO_WHATSAPP_FROM = os.environ.get("TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886").strip()
 
 # Business WhatsApp Sender Display Phone (Test or Verified Meta Number)
 WHATSAPP_DISPLAY_PHONE_NUMBER = os.environ.get("WHATSAPP_DISPLAY_PHONE_NUMBER", "+1 555-160-6136").strip()
@@ -335,36 +330,7 @@ def send_whatsapp(
         except Exception as exc:
             logger.error("Meta WhatsApp Cloud API error: %s", exc)
 
-    # 2. Attempt Twilio WhatsApp API
-    if TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN:
-        try:
-            from twilio.rest import Client
-            client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
-            tw_msg = client.messages.create(
-                from_=TWILIO_WHATSAPP_FROM,
-                to=f"whatsapp:{phone}",
-                body=message,
-            )
-            record = {
-                **base_record,
-                "provider": "twilio_whatsapp",
-                "status": "sent",
-                "provider_status": 200,
-                "resend_id": tw_msg.sid,
-                "resend_response": f"Twilio SID: {tw_msg.sid}",
-            }
-            db.communications.insert_one(record)
-            return {
-                "status": "sent",
-                "comm_id": comm_id,
-                "provider": "twilio_whatsapp",
-                "direct_url": direct_url,
-                "provider_id": tw_msg.sid,
-            }
-        except Exception as exc:
-            logger.error("Twilio WhatsApp API error: %s", exc)
-
-    # 3. Native Direct WhatsApp Protocol (wa.me with active ledger entry)
+    # 2. Native Direct WhatsApp Protocol (wa.me with active ledger entry)
     # Used when live third-party gateway credentials are not yet entered.
     # Dispatches immediately to audit ledger and provides universal 1-click execution link.
     record = {

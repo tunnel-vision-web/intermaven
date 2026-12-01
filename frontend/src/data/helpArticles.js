@@ -28,18 +28,19 @@ export const HELP_ARTICLES = [
     appTitle: 'Smart CRM & Reachout',
     category: 'CRM & Growth',
     readTime: '6 min read',
-    title: 'Smart CRM & Automated Email Reachout',
-    summary: 'Manage contacts, import email-only target groups, preview persona-adaptive campaigns, and track affiliate attribution.',
-    content: `Smart CRM & Reachout unifies contact management and multi-channel outreach across Intermaven and TuneMavens.
+    title: 'Smart CRM & 5-Step Email Reachout Wizard',
+    summary: 'Manage leads, import email-only target groups, select Intermaven personas or product/service categories, and track 90-day attribution.',
+    content: `Smart CRM & Reachout unifies contact management, the 5-step Reachout Wizard, and full-funnel attribution across Intermaven.
 
-1. Audience Segments & Target Groups: Create custom email-only target groups or import CSV contact lists cleanly.
-2. Persona-Adaptive Copy: Choose a target persona (Creator, Label, Founder, Merchant, Sponsor, etc.) to get smart copy recommendations tailored to that audience.
-3. Campaign Preview & Dispatch: Preview the rendered email and CTA before dispatching, then track sent, delivered, opened, clicked, and replied metrics.
-4. Contacts & Waitlists: Manage 1-to-1 leads, deal stages, and inbound waitlist signups in the same CRM workspace.`,
+1. Step 1 — Email-Only Target Groups: Create custom email-only target groups or bulk import CSV/TSV/TXT/JSON lists (phone/SMS/WhatsApp fields are automatically rejected or stripped).
+2. Step 2 — Portal-Specific Goal & Theme: Choose Business Persona Onboarding (Founders & SMEs, Retailers & Merchants, Agencies & Managers, Corporate & Brands, Investors & VCs), Products & Services Showcase (Category + Product/Service dropdowns), or Webinars, Demos & Briefings.
+3. Step 3 — Rich Compose & Session Save: Write in Visual, HTML, or Split mode, apply Smart Auto-Optimize Copy (Learned Weights), upload images, and save/resume drafts anytime.
+4. Step 4 & 5 — Preview, Dispatch & Tracking: Render an exact HTML email preview, dispatch via Resend, use 1-click Retry on failed/unconfigured sends, inspect per-recipient funnel telemetry (Click → RSVP → Onboarding → Spend), and segment warm unconverted clickers into follow-up groups.
+5. Direct Messaging & Leads: Manage Audience & Fan Leads, Omnichannel Broadcasts, and 1-to-1 Email (Resend) or WhatsApp (Meta Cloud API / wa.me direct chat) messaging.`,
     suggestedQuestions: [
       'How do Email-Only Target Groups and CSV imports work?',
-      'How do I preview a campaign email before sending?',
-      'How does persona-adaptive Smart CRM copy work?',
+      'How do I use Product & Service categories in Step 2 of the Reachout Wizard?',
+      'How do Campaign Tracking, 1-click Retry, and Warm Unconverted segmentation work?',
     ],
   },
   {
@@ -231,14 +232,15 @@ export const HELP_ARTICLES = [
     appTitle: 'Connected Channels',
     category: 'Integrations',
     readTime: '3 min read',
-    title: 'Connecting Email, WhatsApp & Social Channels',
-    summary: 'Link your communication channels so notifications, reachout, and social publishing flow automatically.',
-    content: `Connected Channels powers automated notifications and social publishing across your persona workspace.
+    title: 'Connecting Email (Resend), WhatsApp & Social Channels',
+    summary: 'Link your communication channels so email reachout, WhatsApp direct/Cloud API messaging, and social publishing flow automatically.',
+    content: `Connected Channels powers automated notifications and outreach across your workspace.
 
-1. Verify Email & WhatsApp: Receive instant alerts for release QC, CRM replies, and support tickets.
-2. Link Social Accounts: Connect Instagram, TikTok, X, and LinkedIn for one-click Social AI scheduling.`,
+1. Email via Resend: Verified sender identity powers transactional alerts, 5-step Reachout Wizard campaigns, and dual affiliate notifications.
+2. WhatsApp via Meta Cloud API & wa.me: Send direct WhatsApp updates via Meta WhatsApp Cloud API or 1-click wa.me links logged in the communications ledger (no Twilio required).
+3. Link Social Accounts: Connect Instagram, TikTok, X, and LinkedIn for one-click Social AI scheduling.`,
     suggestedQuestions: [
-      'How do I verify my WhatsApp or Email notification channel?',
+      'How do Email (Resend) and WhatsApp (Meta Cloud / wa.me) delivery work?',
       'Which social channels can I connect?',
     ],
   },

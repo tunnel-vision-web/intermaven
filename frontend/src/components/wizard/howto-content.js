@@ -139,25 +139,27 @@ export const HOW_TO_GUIDES = {
 
   crm: [
     {
-      title: 'Choosing your primary channel',
+      title: 'Running the 5-Step Email Reachout Wizard',
       steps: [
-        'Email for long-form / Western markets.',
-        'WhatsApp Business for African markets — highest open rate.',
-        'SMS for transactional reminders only.',
+        'Step 1 (Audience): Select or import an email-only Target Group (CSV/TSV/JSON — phone columns are stripped automatically).',
+        'Step 2 (Theme): Pick Business Persona Onboarding, Products & Services Showcase (via Category & Product dropdowns), or Webinars & Demos.',
+        'Step 3 (Compose): Use Visual, HTML, or Split mode, apply Smart Auto-Optimize Copy, and Save Session anytime.',
+        'Step 4 & 5 (Launch & Tracking): Preview the live HTML email, dispatch via Resend, and inspect CTR, RSVPs, onboarding, or 1-click Retry.',
       ],
       prompts: [
-        'Which channel should I use to reach Kenyan customers first?',
+        'How do I segment warm unconverted clickers into a follow-up Target Group?',
+        'Which Intermaven product category should I pitch to SME founders?',
       ]
     },
     {
-      title: 'Tagging contacts for laser-targeted campaigns',
+      title: 'Email (Resend) & WhatsApp (Meta / wa.me) Delivery',
       steps: [
-        'Tag by source (Instagram, referral, in-person).',
-        'Tag by stage (lead, customer, VIP, churned).',
-        'Tag by interest (genre, product line, location).',
+        'Bulk Reachout Wizard campaigns are strictly email-only via Resend with 90-day affiliate attribution cookies.',
+        '1-to-1 CRM & Grant follow-ups support Email (Resend) and WhatsApp (Meta Cloud API or 1-click wa.me direct chat).',
+        'Every dispatch is logged in the communications audit ledger for full visibility.',
       ],
       prompts: [
-        'Suggest a tag taxonomy for a music label CRM',
+        'How do I verify Resend email delivery and retry failed sends?',
       ]
     },
   ],

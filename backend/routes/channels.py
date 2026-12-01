@@ -76,10 +76,6 @@ CHANNEL_CATALOG: List[Dict[str, Any]] = [
      "supports_oauth": False, "oauth_provider": None,
      "supports_manual": True, "manual_label": "Sender email + verified domain",
      "stub_reason": "Add your verified sender domain to enable broadcasts."},
-    {"id": "sms_twilio", "name": "SMS (Twilio)", "group": "Messaging", "color": "#f22f46",
-     "supports_oauth": False, "oauth_provider": None,
-     "supports_manual": True, "manual_label": "Twilio phone number",
-     "stub_reason": "Add your Twilio number to enable SMS campaigns."},
 ]
 
 CATALOG_BY_ID = {c["id"]: c for c in CHANNEL_CATALOG}
@@ -109,7 +105,6 @@ STRATEGY_NAME_MAP = {
     "whatsapp business": "whatsapp_business",
     "email": "email_resend",
     "email (resend)": "email_resend",
-    "sms": "sms_twilio",
 }
 
 

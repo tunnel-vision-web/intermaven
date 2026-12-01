@@ -166,6 +166,7 @@ class TargetGroupUpdateRequest(BaseModel):
 
 
 class TargetGroupEntriesAddRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
     name: Optional[str] = None
     email: Optional[str] = None
     notes: Optional[str] = None
@@ -176,8 +177,10 @@ class TargetGroupImportRequest(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = ""
     target_group_id: Optional[str] = None
-    raw_content: str
+    raw_content: Optional[str] = None
+    content: Optional[str] = None
     format_hint: Optional[str] = "auto"  # 'auto' | 'csv' | 'json'
+    mode: Optional[str] = "new"
     affiliate_ref_code: Optional[str] = None
     initiator_email: Optional[str] = None
     initiator_name: Optional[str] = None
@@ -327,22 +330,149 @@ def list_audience_segments():
 # ======================================================================
 # CRM Campaigns Endpoints
 # ======================================================================
+def _serialize_campaign(doc: Dict[str, Any]) -> Dict[str, Any]:
+    out = dict(doc)
+    out["id"] = str(out.pop("_id"))
+    if isinstance(out.get("created_at"), datetime):
+        out["created_at"] = out["created_at"].isoformat()
+    if isinstance(out.get("dispatched_at"), datetime):
+        out["dispatched_at"] = out["dispatched_at"].isoformat()
+    stats = dict(out.get("stats") or {})
+    for k in (
+        "sent", "delivered", "not_configured", "failed",
+        "opened", "clicked", "replied", "rsvps", "onboarded", "conversions",
+    ):
+        stats.setdefault(k, 0)
+    stats.setdefault("total_spend_usd", 0.0)
+    stats.setdefault("commission_earned_usd", 0.0)
+    out["stats"] = stats
+
+    sent_n = int(stats.get("sent") or out.get("recipient_count") or 0)
+    clicked_n = int(stats.get("clicked") or 0)
+    rsvps_n = int(stats.get("rsvps") or 0)
+    onboarded_n = int(stats.get("onboarded") or 0)
+    conversions_n = int(stats.get("conversions") or 0)
+
+    out["tracking_rates"] = {
+        "ctr_pct": round((clicked_n / sent_n) * 100, 1) if sent_n > 0 else 0.0,
+        "rsvp_rate_pct": round((rsvps_n / clicked_n) * 100, 1) if clicked_n > 0 else 0.0,
+        "onboard_rate_pct": round((onboarded_n / clicked_n) * 100, 1) if clicked_n > 0 else 0.0,
+        "conversion_rate_pct": round((conversions_n / clicked_n) * 100, 1) if clicked_n > 0 else 0.0,
+    }
+    return out
+
+
 @router.get("/api/crm/campaigns")
 @router.get("/api/admin/console/crm-campaigns")
-def list_campaigns():
-    """Retrieve all outreach campaigns with live performance telemetry."""
-    seed_crm_campaigns_if_empty()
-    cursor = db.crm_campaigns.find().sort("created_at", -1)
-    campaigns = []
-    for doc in cursor:
-        doc["id"] = str(doc["_id"])
-        doc.pop("_id", None)
-        if isinstance(doc.get("created_at"), datetime):
-            doc["created_at"] = doc["created_at"].isoformat()
-        if isinstance(doc.get("dispatched_at"), datetime):
-            doc["dispatched_at"] = doc["dispatched_at"].isoformat()
-        campaigns.append(doc)
+def list_campaigns(
+    affiliate_ref_code: Optional[str] = None,
+    current_user: Optional[dict] = Depends(get_optional_user),
+):
+    """Retrieve outreach campaigns with live performance telemetry (RBAC scoped)."""
+    query: Dict[str, Any] = {}
+    if _is_admin_user(current_user):
+        seed_crm_campaigns_if_empty()
+        if affiliate_ref_code and affiliate_ref_code.strip().upper() != "ALL":
+            query["affiliate_ref_code"] = affiliate_ref_code.strip().upper()
+    else:
+        own_ref = _resolve_user_own_affiliate_ref(current_user)
+        if not own_ref:
+            return {"campaigns": [], "total": 0}
+        query["affiliate_ref_code"] = own_ref
+
+    cursor = db.crm_campaigns.find(query).sort("created_at", -1)
+    campaigns = [_serialize_campaign(doc) for doc in cursor]
     return {"campaigns": campaigns, "total": len(campaigns)}
+
+
+@router.get("/api/crm/campaigns/{campaign_id}/tracking")
+@router.get("/api/admin/console/crm-campaigns/{campaign_id}/tracking")
+def get_campaign_tracking(
+    campaign_id: str,
+    current_user: Optional[dict] = Depends(get_optional_user),
+):
+    """Return full per-recipient delivery & funnel tracking drill-down for a campaign."""
+    try:
+        oid = ObjectId(campaign_id)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid campaign ID format")
+
+    campaign_doc = db.crm_campaigns.find_one({"_id": oid})
+    if not campaign_doc:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+
+    if not _is_admin_user(current_user):
+        own_ref = _resolve_user_own_affiliate_ref(current_user)
+        if not own_ref or campaign_doc.get("affiliate_ref_code") != own_ref:
+            raise HTTPException(status_code=403, detail="Not authorized to dispatch this campaign")
+
+    # Clean up prior failed/not_configured sends so 1-click Retry produces a clean recipient log
+    db.campaign_sends.delete_many({
+        "campaign_id": campaign_id,
+        "status": {"$in": ["not_configured", "failed"]},
+    })
+
+    if not _is_admin_user(current_user):
+        own_ref = _resolve_user_own_affiliate_ref(current_user)
+        if not own_ref or campaign_doc.get("affiliate_ref_code") != own_ref:
+            raise HTTPException(status_code=403, detail="Not authorized to view this campaign's tracking")
+
+    sends = list(db.campaign_sends.find({"campaign_id": campaign_id}).sort("created_at", -1))
+    links = list(db.crm_reachout_links.find({"campaign_id": campaign_id}))
+    links_by_token = {l.get("token"): l for l in links if l.get("token")}
+    links_by_email = {(l.get("recipient_email") or "").lower(): l for l in links if l.get("recipient_email")}
+
+    recipients = []
+    for s in sends:
+        tok = s.get("reachout_token")
+        email_l = (s.get("recipient_email") or "").lower()
+        link = links_by_token.get(tok) or links_by_email.get(email_l) or {}
+        sent_at = s.get("created_at")
+        last_clicked = link.get("last_clicked_at")
+        recipients.append({
+            "send_id": str(s["_id"]),
+            "name": s.get("recipient_name") or link.get("recipient_name") or "Recipient",
+            "email": s.get("recipient_email") or link.get("recipient_email") or "",
+            "channel": s.get("channel", "email"),
+            "status": s.get("status", "sent"),
+            "reachout_token": tok,
+            "clicks": int(link.get("clicks") or 0),
+            "rsvped": bool(link.get("rsvped", False)),
+            "onboarded": bool(link.get("onboarded", False)),
+            "spend_usd": float(link.get("total_spend_usd") or 0.0),
+            "commission_usd": float(link.get("commission_earned_usd", link.get("total_commission_usd", 0.0)) or 0.0),
+            "cta_url": s.get("cta_url"),
+            "sent_at": sent_at.isoformat() if isinstance(sent_at, datetime) else sent_at,
+            "last_clicked_at": last_clicked.isoformat() if isinstance(last_clicked, datetime) else last_clicked,
+        })
+
+    act_docs = list(db.crm_reachout_activity.find({"campaign_id": campaign_id}).sort("created_at", -1).limit(100))
+    activities = []
+    for a in act_docs:
+        a["id"] = str(a.pop("_id"))
+        if isinstance(a.get("created_at"), datetime):
+            a["created_at"] = a["created_at"].isoformat()
+        activities.append(a)
+
+    summary = {
+        "sent": len(sends),
+        "delivered": len([s for s in sends if s.get("status") in ("sent", "delivered", "simulated")]),
+        "clicks": sum(int(l.get("clicks") or 0) for l in links),
+        "rsvps": sum(1 for l in links if l.get("rsvped")),
+        "onboardings": sum(1 for l in links if l.get("onboarded")),
+        "purchases": sum(1 for l in links if l.get("ticket_purchased") or float(l.get("total_spend_usd") or 0.0) > 0),
+        "total_spend_usd": round(sum(float(l.get("total_spend_usd") or 0.0) for l in links), 2),
+        "total_commission_usd": round(
+            sum(float(l.get("commission_earned_usd", l.get("total_commission_usd", 0.0)) or 0.0) for l in links), 2
+        ),
+    }
+
+    return {
+        "campaign": _serialize_campaign(campaign_doc),
+        "summary": summary,
+        "recipients": recipients,
+        "activities": activities,
+    }
 
 
 def _validate_target_group_entry(entry: TargetGroupEntryInput) -> Dict[str, Any]:
@@ -649,7 +779,8 @@ def import_target_group(
     current_user: Optional[dict] = Depends(get_optional_user),
 ):
     """Import CSV, TSV, JSON, or line-delimited Name + Email data into a new or existing Target Group."""
-    entries, report = parse_target_group_import_payload(payload.raw_content, payload.format_hint or "auto")
+    raw_text = payload.raw_content if payload.raw_content is not None else (payload.content or "")
+    entries, report = parse_target_group_import_payload(raw_text, payload.format_hint or "auto")
     if not entries:
         raise HTTPException(
             status_code=400,
@@ -794,7 +925,12 @@ def add_target_group_entries(
     if payload.entries:
         raw_list.extend(payload.entries)
     elif payload.name or payload.email:
-        raw_list.append(TargetGroupEntryInput(name=payload.name or "", email=payload.email or "", notes=payload.notes))
+        raw_list.append(TargetGroupEntryInput(
+            name=payload.name or "",
+            email=payload.email or "",
+            notes=payload.notes,
+            **(payload.model_extra or {}),
+        ))
 
     if not raw_list:
         raise HTTPException(status_code=400, detail="Provide at least one contact entry (name and email).")
@@ -1317,6 +1453,17 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
     if not campaign_doc:
         raise HTTPException(status_code=404, detail="Campaign not found")
 
+    if not _is_admin_user(current_user):
+        own_ref = _resolve_user_own_affiliate_ref(current_user)
+        if not own_ref or campaign_doc.get("affiliate_ref_code") != own_ref:
+            raise HTTPException(status_code=403, detail="Not authorized to dispatch this campaign")
+
+    # Clean up prior failed/not_configured sends so 1-click Retry produces a clean recipient log
+    db.campaign_sends.delete_many({
+        "campaign_id": campaign_id,
+        "status": {"$in": ["not_configured", "failed"]},
+    })
+
     channels = campaign_doc.get("channels", ["email"])
     segment = campaign_doc.get("segment", "all")
     target_group_id = campaign_doc.get("target_group_id")
@@ -1512,6 +1659,7 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
 
         # 2. Email Dispatch (Resend API + full HTML audit in email_outbox)
         if "email" in channels:
+            email_status = "failed"
             try:
                 is_test_env = bool(os.environ.get("PYTEST_CURRENT_TEST"))
                 is_sandbox_recipient = (
@@ -1520,24 +1668,29 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
                     r_email.endswith("@tunemavens.com") or
                     r_email.endswith("@syncmavens.com")
                 )
-                if send_email_fn and not is_test_env and not is_sandbox_recipient:
-                    send_email_fn(
-                        to=r_email,
-                        subject=rendered_subject,
-                        html=wrapped_html,
-                        text=rendered_body,
-                        event_type="crm_reachout" if target_group_id else "crm_campaign",
-                        role=r_role,
-                        recipient_name=r_name,
-                        metadata={
-                            "campaign_id": campaign_id,
-                            "reachout_token": token,
-                            "affiliate_ref_code": affiliate_ref_code,
-                            "promotion_type": promotion_type,
-                            "event_id": event_id,
-                        }
-                    )
+                if not is_test_env and not is_sandbox_recipient:
+                    if send_email_fn:
+                        res_status = send_email_fn(
+                            to=r_email,
+                            subject=rendered_subject,
+                            html=wrapped_html,
+                            text=rendered_body,
+                            event_type="crm_reachout" if target_group_id else "crm_campaign",
+                            role=r_role,
+                            recipient_name=r_name,
+                            metadata={
+                                "campaign_id": campaign_id,
+                                "reachout_token": token,
+                                "affiliate_ref_code": affiliate_ref_code,
+                                "promotion_type": promotion_type,
+                                "event_id": event_id,
+                            }
+                        )
+                        email_status = res_status if res_status in ("sent", "not_configured", "failed") else "failed"
+                    else:
+                        email_status = "not_configured"
                 else:
+                    email_status = "simulated"
                     db.email_outbox.insert_one({
                         "to": r_email,
                         "recipient_name": r_name,
@@ -1545,7 +1698,7 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
                         "html": wrapped_html,
                         "text": rendered_body,
                         "created_at": dispatch_time,
-                        "status": "delivered",
+                        "status": "simulated",
                         "event_type": "crm_reachout" if target_group_id else "crm_campaign",
                         "role": r_role,
                         "metadata": {
@@ -1560,6 +1713,7 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
                     })
             except Exception as e:
                 logger.warning(f"Email dispatch error for {r_email}: {e}")
+                email_status = "failed"
 
             sends_docs.append({
                 "campaign_id": campaign_id,
@@ -1567,7 +1721,7 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
                 "recipient_name": r_name,
                 "recipient_email": r_email,
                 "channel": "email",
-                "status": "sent",
+                "status": email_status,
                 "reachout_token": token,
                 "affiliate_ref_code": affiliate_ref_code,
                 "cta_url": tracked_urls["rsvp"] if promotion_type == "event" else tracked_urls["primary"],
@@ -1601,9 +1755,22 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
         db.campaign_sends.insert_many(sends_docs)
 
     recipient_count = len(cohort)
+    sent_count = len([s for s in sends_docs if s["status"] in ("sent", "delivered", "simulated")])
+    not_configured_count = len([s for s in sends_docs if s["status"] == "not_configured"])
+    failed_count = len([s for s in sends_docs if s["status"] == "failed"])
+
+    if not_configured_count > 0 and sent_count == 0:
+        campaign_status = "not_configured"
+    elif failed_count > 0 and sent_count == 0:
+        campaign_status = "failed"
+    else:
+        campaign_status = "dispatched"
+
     stats = {
-        "sent": len(sends_docs),
-        "delivered": len([s for s in sends_docs if s["status"] in ["delivered", "sent"]]),
+        "sent": sent_count,
+        "delivered": sent_count,
+        "not_configured": not_configured_count,
+        "failed": failed_count,
         "opened": 0 if target_group_id else int(recipient_count * 0.72),
         "clicked": 0 if target_group_id else int(recipient_count * 0.48),
         "replied": 0 if target_group_id else int(recipient_count * 0.15),
@@ -1617,7 +1784,7 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
     db.crm_campaigns.update_one(
         {"_id": oid},
         {"$set": {
-            "status": "dispatched",
+            "status": campaign_status,
             "dispatched_at": dispatch_time,
             "recipient_count": recipient_count,
             "stats": stats
@@ -1625,10 +1792,13 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
     )
 
     return {
-        "status": "dispatched",
+        "status": campaign_status,
         "id": campaign_id,
         "campaign_id": campaign_id,
         "recipient_count": recipient_count,
+        "sent_count": sent_count,
+        "not_configured_count": not_configured_count,
+        "failed_count": failed_count,
         "channels": channels,
         "affiliate_ref_code": affiliate_ref_code,
         "reachout_tokens": [
@@ -1874,7 +2044,7 @@ def resolve_reachout_link(
             "headline": (
                 f"Welcome to TuneMavens for {persona_playbook['label']}"
                 if persona_playbook
-                else "Welcome to TuneMavens â€” The Global Music, Live Events & Creator Ecosystem"
+                else "Welcome to TuneMavens — The Global Music, Live Events & Creator Ecosystem"
             ),
             "subtitle": (
                 "Onboard in seconds to save your profile preferences, launch your official EPK, and ingest your catalogue for instant access next time."
@@ -1892,6 +2062,72 @@ def resolve_reachout_link(
             ),
         },
     }
+
+
+class ReachoutRsvpRequest(BaseModel):
+    reachout_token: Optional[str] = None
+    event_id: str
+    name: str
+    email: str
+    ref_code: Optional[str] = None
+
+
+@router.post("/api/crm/reachout/rsvp")
+def submit_reachout_rsvp(payload: ReachoutRsvpRequest):
+    """Record an RSVP from a reachout landing page and trigger dual affiliate notifications."""
+    from services.reachout_service import record_reachout_rsvp
+    event_doc = None
+    try:
+        from routes.events_router import get_or_seed_events
+        event_doc = next((e for e in get_or_seed_events() if e.get("id") == payload.event_id), None)
+    except Exception:
+        event_doc = None
+    if not event_doc:
+        event_doc = {"id": payload.event_id, "title": "TuneMavens Live Event"}
+    rsvp_id = f"rsvp_{uuid.uuid4().hex[:8]}"
+    db.event_rsvps.insert_one({
+        "id": rsvp_id,
+        "event_id": payload.event_id,
+        "name": payload.name.strip(),
+        "email": payload.email.strip().lower(),
+        "reachout_token": payload.reachout_token,
+        "created_at": datetime.now(timezone.utc),
+    })
+    record_reachout_rsvp(
+        event=event_doc,
+        fan_name=payload.name.strip(),
+        fan_email=payload.email.strip().lower(),
+        rsvp_id=rsvp_id,
+        reachout_token=payload.reachout_token,
+        ref_code=payload.ref_code,
+    )
+    return {"status": "confirmed", "rsvp_id": rsvp_id, "event_id": payload.event_id}
+
+
+class ReachoutOnboardRequest(BaseModel):
+    reachout_token: Optional[str] = None
+    name: str
+    email: str
+    role: str = "creator"
+    ref_code: Optional[str] = None
+
+
+@router.post("/api/crm/reachout/onboard")
+def submit_reachout_onboard(payload: ReachoutOnboardRequest):
+    """Record onboarding from a reachout landing page and trigger dual affiliate notifications."""
+    from services.reachout_service import record_reachout_onboarding
+    email_l = payload.email.strip().lower()
+    user_doc = db.users.find_one({"email": email_l}) or {
+        "name": payload.name.strip(),
+        "email": email_l,
+        "role": payload.role,
+    }
+    record_reachout_onboarding(
+        user_doc=user_doc,
+        reachout_token=payload.reachout_token,
+        ref_code=payload.ref_code,
+    )
+    return {"status": "onboarded", "email": email_l, "role": payload.role}
 
 
 @router.get("/api/crm/smart-playbooks")

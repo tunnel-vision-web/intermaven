@@ -1,6 +1,19 @@
 ﻿@import url('https://fonts.googleapis.com/css2?family=Sansation:wght@400;500;600;700;800&display=swap');
 
 /* App.css - Intermaven Styles */
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
 /* ==================== AUTH PAGE ==================== */
 .auth-page {
@@ -5156,4 +5169,742 @@
 #root .logo-carousel-item,
 #root .home-flagship-card {
   border-radius: 3px !important;
+}
+
+/* ======================================================================
+   Smart CRM Studio & 5-Step Reachout Wizard (Flat Dark Mode + Responsive)
+   ====================================================================== */
+.smart-crm-studio-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #e2e8f0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.crm-tabs-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  padding-bottom: 8px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: visible;
+}
+
+.crm-studio-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 3px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: #080c18;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+  max-width: 100%;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.crm-studio-tab.active {
+  background: rgba(34, 211, 238, 0.12);
+  border-color: #22d3ee;
+  color: #22d3ee;
+}
+
+.crm-tab-badge {
+  background: #22d3ee;
+  color: #04070f;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+.reachout-wizard-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.reachout-draft-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: #080c18;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.reachout-draft-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.reachout-stepper-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: #060813;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 4px;
+}
+
+.reachout-stepper-tiles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.reachout-step-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 3px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #080c18;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reachout-step-tile.active {
+  border-color: #22d3ee;
+  background: rgba(34, 211, 238, 0.14);
+  color: #22d3ee;
+}
+
+.reachout-step-tile.done {
+  border-color: #10b981;
+  color: #10b981;
+}
+
+.reachout-step-connector {
+  width: 16px;
+  height: 2px;
+  background: rgba(148, 163, 184, 0.22);
+}
+
+.reachout-step-connector.done {
+  background: #10b981;
+}
+
+.reachout-stepper-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.reachout-step-card {
+  background: #060813;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 4px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.reachout-step-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.reachout-step-header h3 {
+  margin: 0 0 4px 0;
+  font-size: 15px;
+  color: #f8fafc;
+}
+
+.reachout-muted {
+  color: #94a3b8;
+  font-size: 12px;
+  margin: 0;
+}
+
+.reachout-muted-sm {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.reachout-header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.reachout-btn-primary,
+.reachout-btn-secondary,
+.reachout-btn-ghost,
+.reachout-btn-purple,
+.reachout-btn-emerald,
+.reachout-btn-amber,
+.reachout-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  text-decoration: none;
+}
+
+.reachout-btn-primary {
+  background: #22d3ee;
+  color: #04070f;
+}
+
+.reachout-btn-secondary {
+  background: #080c18;
+  border-color: rgba(34, 211, 238, 0.45);
+  color: #22d3ee;
+}
+
+.reachout-btn-ghost {
+  background: #080c18;
+  border-color: rgba(148, 163, 184, 0.25);
+  color: #cbd5e1;
+}
+
+.reachout-btn-purple {
+  background: #7c3aed;
+  color: #ffffff;
+}
+
+.reachout-btn-emerald {
+  background: #10b981;
+  color: #04070f;
+}
+
+.reachout-btn-amber {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #f59e0b;
+}
+
+.reachout-btn-danger {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #ef4444;
+}
+
+.reachout-affiliate-row,
+.reachout-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.reachout-affiliate-row label,
+.reachout-field label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.reachout-wizard-root input[type="text"],
+.reachout-wizard-root input[type="email"],
+.reachout-wizard-root select,
+.reachout-wizard-root textarea,
+.smart-crm-studio-root input[type="text"],
+.smart-crm-studio-root input[type="email"],
+.smart-crm-studio-root select,
+.smart-crm-studio-root textarea,
+.reachout-landing-card input[type="text"],
+.reachout-landing-card input[type="email"] {
+  background: #04070f;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 3px;
+  color: #f8fafc;
+  padding: 8px 10px;
+  font-size: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.reachout-inline-box {
+  background: #080c18;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 4px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reachout-inline-box h4 {
+  margin: 0;
+  font-size: 13px;
+  color: #f8fafc;
+}
+
+.crm-form-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.reachout-inline-form-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.reachout-inline-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.dashboard-table-responsive {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.reachout-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.reachout-table th,
+.reachout-table td {
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  overflow-wrap: anywhere;
+}
+
+.reachout-table th {
+  color: #94a3b8;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.reachout-table tr.selected-row {
+  background: rgba(34, 211, 238, 0.08);
+}
+
+.reachout-tag-sys,
+.reachout-tag-email,
+.reachout-status-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.reachout-tag-sys {
+  margin-left: 6px;
+  background: rgba(139, 92, 246, 0.2);
+  color: #a78bfa;
+}
+
+.reachout-tag-email {
+  background: rgba(34, 211, 238, 0.14);
+  color: #22d3ee;
+}
+
+.reachout-row-btns {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.reachout-entry-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reachout-entry-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  background: #04070f;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.reachout-entry-chip button {
+  background: none;
+  border: none;
+  color: #ef4444;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.reachout-step-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.reachout-promo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.reachout-promo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #080c18;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.reachout-promo-card.active {
+  border-color: #22d3ee;
+  background: rgba(34, 211, 238, 0.1);
+}
+
+.reachout-promo-card span {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.reachout-toggles-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.reachout-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.reachout-event-preview-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.reachout-event-preview-strip img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+
+.reachout-editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px;
+  background: #080c18;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 3px;
+}
+
+.reachout-editor-modes,
+.reachout-format-btns {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.reachout-editor-modes button,
+.reachout-format-btns button,
+.reachout-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 3px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #04070f;
+  color: #cbd5e1;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.reachout-editor-modes button.active {
+  border-color: #22d3ee;
+  color: #22d3ee;
+}
+
+.reachout-editor-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.reachout-visual-editor {
+  min-height: 240px;
+  padding: 12px;
+  background: #04070f;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 3px;
+  color: #f8fafc;
+  overflow-y: auto;
+}
+
+.reachout-html-editor {
+  font-family: monospace;
+  min-height: 240px;
+}
+
+.reachout-image-thumbs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.reachout-thumb-btn {
+  padding: 2px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: #04070f;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.reachout-thumb-btn img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  display: block;
+}
+
+.reachout-checklist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.reachout-check-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #080c18;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.reachout-preview-frame-wrap {
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #04070f;
+}
+
+.reachout-preview-iframe {
+  width: 100%;
+  height: 460px;
+  border: none;
+  background: #04070f;
+}
+
+.reachout-intel-bar {
+  background: #080c18;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 4px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reachout-intel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.crm-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.crm-pipeline-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.crm-broadcast-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.reachout-kpi-card {
+  background: #04070f;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 3px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.reachout-kpi-card span {
+  font-size: 17px;
+  font-weight: 700;
+  color: #22d3ee;
+}
+
+.reachout-kpi-card small {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.reachout-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reachout-drilldown {
+  background: #080c18;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 4px;
+  padding: 12px;
+}
+
+.reachout-drilldown h4 {
+  margin: 0 0 10px 0;
+  font-size: 13px;
+}
+
+.reachout-empty-cell {
+  text-align: center;
+  color: #94a3b8;
+  padding: 20px;
+}
+
+.reachout-landing-shell {
+  min-height: 100vh;
+  background: #04070f;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.reachout-landing-card {
+  width: 100%;
+  max-width: 720px;
+  background: #080c18;
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  border-radius: 4px;
+  padding: 24px;
+}
+
+.reachout-landing-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 3px;
+  background: rgba(34, 211, 238, 0.14);
+  color: #22d3ee;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.reachout-highlights-list {
+  margin: 6px 0 10px 18px;
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .crm-broadcast-grid,
+  .reachout-editor-split,
+  .reachout-promo-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .crm-pipeline-grid,
+  .crm-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .crm-form-row-2,
+  .reachout-inline-form-3,
+  .crm-pipeline-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .reachout-step-connector {
+    display: none;
+  }
+
+  .reachout-stepper-actions {
+    width: 100%;
+  }
+
+  .reachout-step-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .reachout-step-footer button {
+    width: 100%;
+  }
 }

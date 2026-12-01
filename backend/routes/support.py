@@ -85,8 +85,8 @@ async def ask_ai_help(req: AskAiRequest, current_user: dict | None = Depends(get
             answer = (
                 f"Hi! I'm **Maven**. For your `{persona}` workspace, here's how to handle \"{q}\":\n\n"
                 "• Use the **Get Help** button inside any app to view its dedicated guide.\n"
-                "• Use **Smart CRM & Reachout** for email campaigns, **Distribution Tracker** for 150+ DSP deliveries, "
-                "and **Top-Right Settings** to switch personas or manage your account.\n"
+                "• Use **Smart CRM & Reachout** (5-step Email-Only Reachout Wizard via Resend, Business Persona & Product/Service showcases, and Meta/wa.me WhatsApp follow-ups), "
+                "**Brand Kit AI**, **Social AI**, and **Top-Right Settings** to manage your workspace.\n"
                 "• Visit `/help` anytime to browse all knowledge-base articles or submit a ticket."
             )
 

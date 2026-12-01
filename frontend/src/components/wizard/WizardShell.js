@@ -19,7 +19,7 @@ import ChannelStatusStrip from './ChannelStatusStrip';
 // Default mapping app → relevant channel ids (used by the status strip)
 const APP_CHANNELS = {
   social: ['instagram', 'facebook', 'tiktok', 'x', 'linkedin', 'youtube', 'threads'],
-  crm: ['whatsapp_business', 'email_resend', 'sms_twilio'],
+  crm: ['whatsapp_business', 'email_resend'],
   epk: ['instagram', 'youtube', 'email_resend'],
   brandkit: [],
   musicbio: ['instagram', 'youtube'],
@@ -32,7 +32,7 @@ const accentBtn = (active, color) => ({
   padding: '8px 14px', borderRadius: '3px', cursor: 'pointer',
   border: `1px solid ${active ? color : '#334155'}`,
   background: active ? `${color}22` : 'transparent',
-  color: active ? color : '#cbd5e1', fontWeight: 600, fontSize: 13
+  color: active ? color : '#cbd5e1', fontWeight: 600, fontSize: 12
 });
 
 export default function WizardShell({ appId, appName, color = '#22d3ee', children, howToTopics = [], onWizardComplete, appChannels, onGoToChannels }) {
@@ -148,9 +148,9 @@ export default function WizardShell({ appId, appName, color = '#22d3ee', childre
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: showHowTo ? '2fr 1fr' : '1fr', gap: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: showHowTo ? 'minmax(0, 2fr) minmax(0, 1fr)' : 'minmax(0, 1fr)', gap: 20, maxWidth: '100%', minWidth: 0 }}>
         {/* MAIN AREA */}
-        <div>
+        <div style={{ minWidth: 0, maxWidth: '100%' }}>
           {mode === 'wizard' ? (
             <WizardPanel
               appId={appId}

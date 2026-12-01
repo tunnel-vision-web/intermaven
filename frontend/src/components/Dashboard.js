@@ -14,7 +14,7 @@ import {
 } from 'recharts';
 import SocialAI from './SocialAI';
 import BrandKitAI from './BrandKitAI';
-import CRMPanel from './CRMPanel';
+import SmartCrmStudioPanel from './SmartCrmStudioPanel';
 import EPKBuilder from './EPKBuilder';
 import FileManager from './FileManager';
 import AIOutputLibrary from './AIOutputLibrary';
@@ -525,7 +525,7 @@ function Dashboard({ initialPanel = 'overview' }) {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', backgroundColor: '#0f172a' }} className="backend-container">
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', width: '100%', maxWidth: '100vw', overflow: 'hidden', backgroundColor: '#0f172a' }} className="backend-container">
       
       {/* TOP LOGO BAR */}
       <div style={{ 
@@ -846,7 +846,7 @@ function Dashboard({ initialPanel = 'overview' }) {
         </div>
       </div>
 
-      <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      <div style={{ display: 'flex', flex: 1, minHeight: 0, minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
 
         {/* SIDEBAR */}
         <div style={{ 
@@ -1768,7 +1768,7 @@ function Dashboard({ initialPanel = 'overview' }) {
           {/* Real apps - full container */}
           {activePanel === 'brandkit' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><WizardShell appId="brandkit" appName="Brand Kit AI" color="#10b981" howToTopics={HOW_TO_GUIDES.brandkit} onGoToChannels={() => setActivePanel('channels')}><BrandKitAI /></WizardShell></div>}
           {activePanel === 'social' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><WizardShell appId="social" appName="Social AI" color="#f43f5e" howToTopics={HOW_TO_GUIDES.social} onGoToChannels={() => setActivePanel('channels')}><SocialAI /></WizardShell></div>}
-          {activePanel === 'crm' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><WizardShell appId="crm" appName="Smart CRM" color="#22d3ee" howToTopics={HOW_TO_GUIDES.crm} onGoToChannels={() => setActivePanel('channels')}><CRMPanel /></WizardShell></div>}
+          {activePanel === 'crm' && <div style={{ flex: 1, minWidth: 0, maxWidth: '100%', height: '100%', overflowY: 'auto', overflowX: 'hidden' }}><WizardShell appId="crm" appName="Smart CRM" color="#22d3ee" howToTopics={HOW_TO_GUIDES.crm} onGoToChannels={() => setActivePanel('channels')}><SmartCrmStudioPanel /></WizardShell></div>}
           {activePanel === 'epk' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><WizardShell appId="epk" appName="EPK Builder" color="#22d3ee" howToTopics={HOW_TO_GUIDES.epk} onGoToChannels={() => setActivePanel('channels')}><EPKBuilder /></WizardShell></div>}
           {activePanel === 'filemanager' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><FileManager /></div>}
           {activePanel === 'outputs' && <div style={{ flex: 1, height: '100%', overflow: 'auto' }}><AIOutputLibrary /></div>}
