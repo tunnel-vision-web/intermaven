@@ -42,6 +42,8 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
         run: |
+          VPS_HOST=$(printf '%s' "$VPS_HOST" | tr -d '[:space:]')
+          VPS_USER=$(printf '%s' "$VPS_USER" | tr -d '[:space:]')
           mkdir -p ~/.ssh
           printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
