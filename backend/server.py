@@ -11,7 +11,8 @@ try:
         auth_router, user_router, apps_router, files_router, folders_router,
         payments_router, epk_router, notifications_router, ai_router,
         public_router, crm_router, admin_router, geo_router, pricing_router,
-        sso_router, wizard_router, strategies_router, channels_router, avatar_router, cms_router,
+        careers_router,
+        sso_router, sso_api_router, wizard_router, strategies_router, channels_router, avatar_router, cms_router,
         distro_router, hosting_router, crm_smart_router, personas_router, support_router, social_ai_router, brandkit_router, affiliates_router, contracts_router, invoices_router, events_api_router, grants_router, sentinel_router, seo_router, marketplace_router,
     )
 except ModuleNotFoundError:
@@ -20,7 +21,8 @@ except ModuleNotFoundError:
         auth_router, user_router, apps_router, files_router, folders_router,
         payments_router, epk_router, notifications_router, ai_router,
         public_router, crm_router, admin_router, geo_router, pricing_router,
-        sso_router, wizard_router, strategies_router, channels_router, avatar_router, cms_router,
+        careers_router,
+        sso_router, sso_api_router, wizard_router, strategies_router, channels_router, avatar_router, cms_router,
         distro_router, hosting_router, crm_smart_router, personas_router, support_router, social_ai_router, brandkit_router, affiliates_router, contracts_router, invoices_router, events_api_router, grants_router, sentinel_router, seo_router, marketplace_router,
     )
 
@@ -161,11 +163,13 @@ app.include_router(epk_router)
 app.include_router(notifications_router)
 app.include_router(ai_router)
 app.include_router(public_router)
+app.include_router(careers_router)
 app.include_router(crm_router)
 app.include_router(admin_router)
 app.include_router(geo_router)
 app.include_router(pricing_router)
 app.include_router(sso_router)
+app.include_router(sso_api_router)
 app.include_router(wizard_router)
 app.include_router(strategies_router)
 app.include_router(channels_router)

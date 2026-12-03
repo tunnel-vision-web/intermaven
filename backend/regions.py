@@ -194,6 +194,12 @@ DEFAULT_COUNTRY = "KE"
 DEFAULT_CURRENCY = "KES"
 DEFAULT_LANGUAGE = "en"
 
+# Beta launch markets: East African countries + United States
+BETA_COUNTRY_CODES = {"KE", "UG", "TZ", "RW", "BI", "ET", "SO", "SS", "SD", "DJ", "ER", "US"}
+BETA_COUNTRIES = {code: info for code, info in COUNTRIES.items() if code in BETA_COUNTRY_CODES}
+BETA_CURRENCY_CODES = {"KES", "UGX", "TZS", "RWF", "BIF", "ETB", "SOS", "SSP", "SDG", "DJF", "ERN", "USD"}
+BETA_CURRENCIES = {code: info for code, info in CURRENCIES.items() if code in BETA_CURRENCY_CODES}
+
 
 def get_country(code: str) -> dict:
     return COUNTRIES.get((code or "").upper(), COUNTRIES[DEFAULT_COUNTRY])

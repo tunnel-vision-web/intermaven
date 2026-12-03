@@ -35,21 +35,33 @@ export default function AffiliatesPage() {
 
   // Hero Carousel State
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [slideState, setSlideState] = useState('in');
+  const [slideState, setSlideState] = useState('out');
   const [progress, setProgress] = useState(0);
   const [titleHovered, setTitleHovered] = useState(false);
   const progressRef = useRef(null);
   const timerRef = useRef(null);
   const SLIDE_DURATION = 12000;
 
+  // Trigger initial slide-in from right on mount
+  useEffect(() => {
+    let raf2 = null;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setSlideState('in'));
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, []);
+
   const slides = [
     {
       dot: '#22d3ee',
-      badge: '🇰🇪 Kenya Launch · East Africa & Global Affiliate Program',
-      hLine1: 'Turn your network into',
-      hLine2: 'recurring monthly income.',
+      badge: '🇰🇪 Kenya & USA Beta · Intermaven Partner & Affiliate Program',
+      hLine1: 'Empower founders & SMEs.',
+      hLine2: 'Earn recurring revenue share.',
       hLine2Color: '#22d3ee',
-      s: 'Partner with Intermaven & TuneMavens. Earn 3% to 12% revenue share on every AI subscription top-up, stream, lossless album sale, sync placement, and creator onboarded. Direct M-Pesa STK payouts and global rails.',
+      s: 'Partner with Intermaven. Refer startups, agencies, and retail merchants to AI Brand Kits, Pitch Decks, Smart CRM & POS — and earn 3% to 12% commission with instant M-Pesa STK Push and US/global rails.',
       b1: 'Become an Affiliate',
       b1action: 'apply',
       b2: 'Calculate Earnings',
@@ -58,11 +70,11 @@ export default function AffiliatesPage() {
     },
     {
       dot: '#8b5cf6',
-      badge: '90-Day Cookie Attribution · 3 Full Months of Sales',
-      hLine1: 'One shared referral link.',
-      hLine2: '90 days of commission.',
+      badge: '90-Day Cookie Attribution · Built for Agencies & Consultants',
+      hLine1: 'One partner referral link.',
+      hLine2: '90 days of client attribution.',
       hLine2Color: '#a78bfa',
-      s: 'Share creator EPKs, Brand Kit tools, or stems kits across Nairobi, Mombasa, Kampala, or worldwide. Even if your audience purchases weeks later, every checkout is credited to your ledger.',
+      s: 'Share Intermaven Brand Kits, Pitch Deck AI, or Smart CRM workspaces with clients across Nairobi, Kampala, Kigali, and the US. Every credit pack and team upgrade within 90 days credits your ledger.',
       b1: 'View Commission Matrix',
       b1action: 'scroll',
       b1target: 'aff-matrix',
@@ -71,11 +83,11 @@ export default function AffiliatesPage() {
     },
     {
       dot: '#10b981',
-      badge: 'Instant M-Pesa & Global Rails · Low $20 / KES 2,600 Floor',
-      hLine1: 'Fast local payouts.',
+      badge: 'Instant M-Pesa STK Push & US Rails · Low $20 / KSh 2,600 Floor',
+      hLine1: 'Fast local & US payouts.',
       hLine2: 'Zero payment gatekeeping.',
       hLine2Color: '#34d399',
-      s: 'Cash out automatically via Safaricom M-Pesa STK push or global bank transfers (Stripe, PayPal, wire) with an ultra-accessible $20 (KES 2,600) minimum withdrawal.',
+      s: 'Cash out automatically via Safaricom M-Pesa STK Push or US/global bank transfers (Stripe, PayPal, wire) with an accessible $20 (KSh 2,600) minimum withdrawal.',
       b1: 'Apply in 2 Minutes',
       b1action: 'apply',
       b2: 'How It Works',
@@ -84,24 +96,24 @@ export default function AffiliatesPage() {
     },
     {
       dot: '#f59e0b',
-      badge: 'High-Yield Commercial Sync · SyncMavens Integration',
-      hLine1: 'Place African sound in TV & film.',
-      hLine2: 'Earn up to $300 per placement.',
+      badge: 'Retailers, Merchants & Corporate Brands · High-Yield Referrals',
+      hLine1: 'Onboard merchants & teams.',
+      hLine2: 'Earn 12% on every upgrade.',
       hLine2Color: '#fbbf24',
-      s: 'Connect brand sync supervisors and commercial briefs to sync-cleared Kenyan and global music. Collect top-tier 12% affiliate commission on commercial clearances and show placements.',
-      b1: 'Explore Sync Platform',
-      b1link: '/for/supervisor',
+      s: 'Introduce retail businesses to Intermaven POS, Enterprise Team seats, and automated WhatsApp/Email CRM. Collect top-tier 12% partner commissions on team packs and commercial campaigns.',
+      b1: 'Explore Business Tools',
+      b1link: '/tools',
       b2: 'Read Affiliate FAQs',
       b2action: 'scroll',
       b2target: 'aff-faq'
     },
     {
       dot: '#c084fc',
-      badge: 'Curators, DJs, Agencies & Founders · Multicultural Network',
-      hLine1: 'From Nairobi to the world.',
-      hLine2: 'Monetize your creative reach.',
+      badge: 'Founders, VCs, Agencies & Ecosystem Leaders',
+      hLine1: 'Scale East Africa & US business.',
+      hLine2: 'Monetize your executive network.',
       hLine2Color: '#c084fc',
-      s: 'Whether you run Afro-house playlists, agency retainers, DJ sets in Nairobi, or creator podcasts, monetize every referral across the entire Intermaven ecosystem.',
+      s: 'Whether you advise venture-backed startups, run a digital agency, or lead a merchant association, turn every Intermaven introduction into predictable partner income.',
       b1: 'Join the Partner Network',
       b1action: 'apply',
       b2: 'Check My Stats',
@@ -135,8 +147,20 @@ export default function AffiliatesPage() {
     setTimeout(() => {
       setCurrentSlide(index);
       setProgress(0);
-      setSlideState('in');
-    }, 350);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setSlideState('in'));
+      });
+    }, 400);
+  };
+
+  const goToPrevSlide = (e) => {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    goToSlide((currentSlide - 1 + slideCount) % slideCount);
+  };
+
+  const goToNextSlide = (e) => {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    goToSlide((currentSlide + 1) % slideCount);
   };
 
   useEffect(() => {
@@ -155,8 +179,10 @@ export default function AffiliatesPage() {
       setTimeout(() => {
         setCurrentSlide((prev) => (prev + 1) % slideCount);
         setProgress(0);
-        setSlideState('in');
-      }, 350);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => setSlideState('in'));
+        });
+      }, 400);
     }, SLIDE_DURATION);
 
     return () => {
@@ -439,40 +465,44 @@ export default function AffiliatesPage() {
           >
             <div className={`he hbadge ${slideState}`}>
               <span className="bdot" style={{ background: currentSlideData.dot }} />
-              {currentSlideData.badge}
+              <span>{currentSlideData.badge}</span>
             </div>
-            <h1 className={`he hh1 ${slideState}`}>
-              {currentSlideData.hLine1}
-              <span className="hl2" style={{ color: currentSlideData.hLine2Color }}>{currentSlideData.hLine2}</span>
+            <h1 className="ht htitle">
+              <span className={`ht-line ht-line-1 ${slideState}`}>{currentSlideData.hLine1}</span>
+              <span
+                className={`ht-line ht-line-2 ${slideState}`}
+                style={{ color: currentSlideData.hLine2Color }}
+              >
+                {currentSlideData.hLine2}
+              </span>
             </h1>
-            <p className={`he hp ${slideState}`}>{currentSlideData.s}</p>
-            <div className={`he hbtns ${slideState}`}>
+            <p className={`hp hsub ${slideState}`}>{currentSlideData.s}</p>
+            <div className={`hb hbtns ${slideState}`}>
               {renderHeroCta(currentSlideData, 'b1')}
               {renderHeroCta(currentSlideData, 'b2')}
             </div>
+          </div>
+        </div>
 
-            <div className="carousel-dots" style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginTop: '28px' }}>
-              {slides.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => goToSlide(idx)}
-                  aria-label={`Slide ${idx + 1}`}
-                  style={{
-                    width: currentSlide === idx ? '28px' : '10px',
-                    height: '6px',
-                    borderRadius: '999px',
-                    border: 'none',
-                    cursor: 'pointer',
-                    background: currentSlide === idx ? '#22d3ee' : 'rgba(255,255,255,0.28)',
-                    transition: 'all 0.25s'
-                  }}
-                />
-              ))}
-            </div>
-            <div style={{ width: '180px', height: '2px', background: 'rgba(255,255,255,0.12)', margin: '10px auto 0', borderRadius: '2px', overflow: 'hidden' }}>
-              <div style={{ width: `${progress}%`, height: '100%', background: '#22d3ee' }} />
-            </div>
+        <div className={`sui-arrows ${slideState}`}>
+          <button type="button" className="slide-nav prev" onClick={goToPrevSlide} aria-label="Previous slide">‹</button>
+          <button type="button" className="slide-nav next" onClick={goToNextSlide} aria-label="Next slide">›</button>
+        </div>
+
+        <div className={`sui-bottom ${slideState}`}>
+          <div className="spr">
+            <div className="spb" style={{ width: `${progress}%` }} />
+          </div>
+          <div className="sdots">
+            {slides.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                className={`sd ${idx === currentSlide ? 'on' : ''}`}
+                onClick={() => goToSlide(idx)}
+                aria-label={`Slide ${idx + 1}`}
+              />
+            ))}
           </div>
         </div>
       </div>

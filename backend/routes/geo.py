@@ -4,7 +4,7 @@ import requests
 from fastapi import APIRouter, Request
 
 from regions import (
-    COUNTRIES, CURRENCIES, LANGUAGES,
+    COUNTRIES, BETA_COUNTRIES, CURRENCIES, BETA_CURRENCIES, LANGUAGES,
     get_country, get_currency_info, languages_for_country,
     DEFAULT_COUNTRY, DEFAULT_CURRENCY, DEFAULT_LANGUAGE,
 )
@@ -85,14 +85,14 @@ async def resolve_region(request: Request, country: str | None = None):
 
 @router.get("/options")
 async def region_options():
-    """Full lists for the region/currency/language switcher UI."""
+    """Beta market lists (East Africa + USA) for the region/currency/language switcher UI."""
     countries = [
         {"code": code, "name": c["name"], "currency": c["currency"]}
-        for code, c in sorted(COUNTRIES.items(), key=lambda kv: kv[1]["name"])
+        for code, c in sorted(BETA_COUNTRIES.items(), key=lambda kv: kv[1]["name"])
     ]
     currencies = [
         {"code": code, "symbol": c["symbol"], "name": c["name"]}
-        for code, c in sorted(CURRENCIES.items(), key=lambda kv: kv[1]["name"])
+        for code, c in sorted(BETA_CURRENCIES.items(), key=lambda kv: kv[1]["name"])
     ]
     languages = [{"code": code, **info} for code, info in LANGUAGES.items()]
     return {"countries": countries, "currencies": currencies, "languages": languages}

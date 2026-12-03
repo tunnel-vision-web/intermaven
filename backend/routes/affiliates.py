@@ -16,19 +16,12 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
 
-from utils import get_current_user, get_optional_user
+from utils import get_current_user, get_optional_user, compute_is_admin
 from config import db
 
 
 def _is_admin_user(user: Optional[dict]) -> bool:
-    if not user:
-        return False
-    return bool(
-        user.get("role") == "admin"
-        or user.get("is_admin") is True
-        or user.get("original_role") == "admin"
-        or "admin" in (user.get("roles") or [])
-    )
+    return compute_is_admin(user)
 
 
 def _require_admin_user(user: Optional[dict]) -> None:

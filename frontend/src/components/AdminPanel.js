@@ -3,6 +3,7 @@ import { api } from '../App';
 import CMSEditor from './CMSEditor';
 import SentinelPanel from './SentinelPanel';
 import AdminSEOPanel from './AdminSEOPanel';
+import AdminCareersPanel from './AdminCareersPanel';
 import { INTERMAVEN_LOGO } from '../imageRegistry';
 import {
   Users, BarChart2, Settings, LogOut, Search, Filter,
@@ -12,7 +13,7 @@ import {
   MessageSquare, Activity, Sparkles, Bell, Mail, Phone,
   MoreHorizontal, ChevronLeft, ChevronRight, Star,
   Lock, Unlock, UserCheck, UserX, ArrowUp, ArrowDown,
-  FileText, Globe, RotateCcw
+  FileText, Globe, RotateCcw, Briefcase
 } from 'lucide-react';
 
 // ── Constants ────────────────────────────────────────────────────
@@ -2007,6 +2008,7 @@ function AdminPanel({ user, onBack, addToast, initialTab = 'users' }) {
     { id: 'analytics', label: 'Analytics', icon: BarChart2 },
     { id: 'cms', label: 'CMS Manager', icon: FileText },
     { id: 'seo', label: 'SEO Manager', icon: Globe },
+    { id: 'careers', label: 'Careers & Hiring', icon: Briefcase },
     { id: 'sentinel', label: 'Sentinel QA', icon: Activity },
     { id: 'audit', label: 'Audit Log', icon: Shield },
     { id: 'settings', label: 'Settings', icon: Settings },
@@ -2062,6 +2064,7 @@ function AdminPanel({ user, onBack, addToast, initialTab = 'users' }) {
           {tab === 'analytics' && <AnalyticsPanel addToast={addToast} />}
           {tab === 'cms' && <CMSEditor addToast={addToast} />}
           {tab === 'seo' && <AdminSEOPanel addToast={addToast} />}
+          {tab === 'careers' && <AdminCareersPanel addToast={addToast} />}
           {tab === 'sentinel' && <SentinelPanel addToast={addToast} />}
           {tab === 'audit' && <AuditPanel addToast={addToast} />}
           {tab === 'settings' && <AdminSettingsPanel addToast={addToast} />}

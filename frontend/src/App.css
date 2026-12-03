@@ -3451,6 +3451,7 @@ body,
   height: 38px;
   width: auto;
   display: block;
+  filter: grayscale(100%);
 }
 .footer-desc {
   color: rgba(255,255,255,0.72);
@@ -4888,8 +4889,8 @@ body,
 /* ===== Pricing page cards ===== */
 .prg {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
   margin-top: 20px;
 }
 .prc {
@@ -4915,7 +4916,7 @@ body,
 .prce { font-size: 12px; color: var(--a2); font-weight: 600; margin-bottom: 16px; }
 .prf { list-style: none; padding: 0; margin: 0 0 20px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
 .prf li { position: relative; padding-left: 22px; font-size: 13px; color: var(--mu); }
-.prf li::before { content: "âœ“"; position: absolute; left: 0; top: 0; color: var(--gr); font-weight: 800; }
+.prf li::before { content: "\2713"; position: absolute; left: 0; top: 0; color: var(--gr); font-weight: 800; }
 .prb {
   width: 100%; padding: 12px 16px; border-radius: 3px; border: 1px solid var(--b1);
   font-size: 13px; font-weight: 700; cursor: pointer; transition: opacity .18s ease, transform .12s ease;

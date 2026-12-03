@@ -6,12 +6,27 @@ import os
 import secrets
 import httpx
 
+from pydantic import BaseModel
+from typing import Optional, List
+
 from config import db
 from schemas import (
     UserCreate, UserLogin, UserResponse, TokenResponse,
     ForgotPasswordRequest, ResetPasswordRequest, ChangePasswordRequest,
 )
-from utils import create_access_token, get_current_user, serialize_user, get_password_hash, verify_password, get_system_settings, get_plan_credits
+from utils import (
+    create_access_token,
+    get_current_user,
+    serialize_user,
+    get_password_hash,
+    verify_password,
+    get_system_settings,
+    get_plan_credits,
+    normalize_role,
+    deduplicate,
+    VALID_NON_ADMIN_ROLES,
+    CREATIVE_PERSONAS,
+)
 
 router = APIRouter(prefix="/api/auth")
 logger = logging.getLogger("intermaven.auth")
@@ -71,7 +86,25 @@ async def register(user_data: UserCreate, request: Request, response: Response):
         raise HTTPException(status_code=400, detail="Email already registered")
 
     hashed_password = get_password_hash(user_data.password)
-    resolved_persona = user_data.persona or ("founder" if user_data.portal == "business" else "creator")
+    default_persona = "founder" if user_data.portal == "business" else "creator"
+
+    raw_roles = list(user_data.roles or [])
+    if not raw_roles:
+        if user_data.persona:
+            raw_roles.append(user_data.persona)
+        if user_data.secondary_personas:
+            raw_roles.extend(user_data.secondary_personas)
+
+    normalized_roles = deduplicate([
+        r for r in (normalize_role(str(item)) for item in raw_roles)
+        if r and r != "admin" and r in VALID_NON_ADMIN_ROLES
+    ])
+    if not normalized_roles:
+        normalized_roles = [default_persona]
+
+    resolved_persona = normalized_roles[0]
+    resolved_portal = user_data.portal or ("music" if resolved_persona in CREATIVE_PERSONAS else "business")
+
     new_user = {
         "email": user_data.email.lower().strip(),
         "password": hashed_password,
@@ -81,10 +114,13 @@ async def register(user_data: UserCreate, request: Request, response: Response):
         "plan": "free",
         "credits": get_plan_credits("free"),
         "apps": ["brandkit", "musicbio", "social", "syncpitch", "bizpitch"],
-        "portal": user_data.portal,
+        "portal": resolved_portal,
         "persona": resolved_persona,
-        "secondary_personas": user_data.secondary_personas or [],
+        "secondary_personas": normalized_roles[1:],
         "role": resolved_persona,
+        "roles": normalized_roles,
+        "is_admin": False,
+        "admin_role": None,
         "brand_name": "",
         "bio": "",
         "channels": {"email": True, "whatsapp": True, "sms": False, "push": False},
@@ -318,3 +354,62 @@ async def change_password(payload: ChangePasswordRequest, current_user: dict = D
         {"$set": update_fields},
     )
     return {"success": True, "message": "Password updated successfully."}
+
+
+class OnboardRolesRequest(BaseModel):
+    roles: List[str]
+    activate_role: Optional[str] = None
+    brand_name: Optional[str] = None
+
+
+@router.post("/onboard-roles")
+async def onboard_roles(payload: OnboardRolesRequest, current_user: dict = Depends(get_current_user)):
+    """Confirm and append secondary personas to the authenticated user's onboarded roles."""
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+
+    validated_new: List[str] = []
+    for raw_r in payload.roles or []:
+        raw_clean = str(raw_r or "").strip().lower()
+        norm = normalize_role(raw_clean)
+        if raw_clean in ("admin", "super_admin") or norm == "admin":
+            raise HTTPException(status_code=403, detail="Cannot onboard to admin role.")
+        if norm not in VALID_NON_ADMIN_ROLES:
+            raise HTTPException(status_code=400, detail=f"Invalid persona role '{raw_r}'")
+        validated_new.append(norm)
+
+    existing_raw = list(current_user.get("roles") or [current_user.get("role") or current_user.get("persona") or "creator"])
+    existing_norm = [
+        "admin" if str(r).strip().lower() in ("admin", "super_admin") else normalize_role(str(r))
+        for r in existing_raw
+        if str(r).strip()
+    ]
+    merged_roles = deduplicate(existing_norm + validated_new)
+
+    update_fields: dict = {
+        "roles": merged_roles,
+        "secondary_personas": [r for r in merged_roles if r not in ("admin", current_user.get("role"))],
+        "updated_at": datetime.now(timezone.utc),
+    }
+
+    if payload.activate_role is not None and payload.activate_role.strip():
+        act_raw = payload.activate_role.strip().lower()
+        act_norm = normalize_role(act_raw)
+        if act_raw in ("admin", "super_admin") or act_norm == "admin":
+            raise HTTPException(status_code=403, detail="Cannot activate admin role via onboarding.")
+        if act_norm not in VALID_NON_ADMIN_ROLES:
+            raise HTTPException(status_code=400, detail=f"Invalid activate_role '{payload.activate_role}'")
+        if act_norm not in merged_roles:
+            merged_roles = deduplicate(merged_roles + [act_norm])
+            update_fields["roles"] = merged_roles
+        update_fields["role"] = act_norm
+        update_fields["persona"] = act_norm
+        update_fields["portal"] = "music" if act_norm in CREATIVE_PERSONAS else "business"
+        update_fields["secondary_personas"] = [r for r in merged_roles if r not in ("admin", act_norm)]
+
+    if payload.brand_name is not None and payload.brand_name.strip():
+        update_fields["brand_name"] = payload.brand_name.strip()
+
+    db.users.update_one({"_id": current_user["_id"]}, {"$set": update_fields})
+    updated_user = db.users.find_one({"_id": current_user["_id"]}) or {**current_user, **update_fields}
+    return {"ok": True, "user": serialize_user(updated_user)}

@@ -484,6 +484,14 @@ def get_release(release_id: str, current_user: Optional[dict] = Depends(get_opti
     if not doc:
         raise HTTPException(status_code=404, detail="Release not found")
 
+    from utils import compute_is_admin
+    owner_id = str(doc.get("user_id") or "")
+    if owner_id != "system_seeded":
+        if not current_user:
+            raise HTTPException(status_code=401, detail="Authentication required")
+        if not compute_is_admin(current_user) and owner_id != str(current_user["_id"]):
+            raise HTTPException(status_code=403, detail="Access denied")
+
     doc["_id"] = str(doc["_id"])
     return doc
 
@@ -789,7 +797,42 @@ def simulate_stats_sync(current_user: Optional[dict] = Depends(get_optional_user
 # Record Label Roster Endpoint
 # ============================================================================
 @router.get("/roster")
-def get_label_roster(current_user: Optional[dict] = Depends(get_optional_user)):
+def get_label_roster(current_user: dict = Depends(get_current_user)):
+    from utils import compute_is_admin, normalize_role
+    is_admin = compute_is_admin(current_user)
+    active_role = normalize_role(str(current_user.get("role") or current_user.get("persona") or ""))
+    if not is_admin and active_role != "label":
+        raise HTTPException(status_code=403, detail="Active 'label' role or admin privileges required.")
+
+    user_id = str(current_user["_id"])
+    if not is_admin:
+        own_releases = list(db.releases.find({"user_id": user_id}))
+        artists_map = {}
+        for rel in own_releases:
+            artist_name = rel.get("artist") or "My Artist"
+            if artist_name not in artists_map:
+                artists_map[artist_name] = {
+                    "id": f"art_{artist_name.lower().replace(' ', '_')}",
+                    "name": artist_name,
+                    "genre": rel.get("genre", ""),
+                    "contract": "Label Distribution",
+                    "split_label": "15%",
+                    "split_artist": "85%",
+                    "releases_count": 0,
+                    "total_streams": 0,
+                    "status": "Active Roster",
+                    "avatar": rel.get("artwork_url", ""),
+                }
+            artists_map[artist_name]["releases_count"] += 1
+            artists_map[artist_name]["total_streams"] += int(rel.get("streams", 0) or 0)
+        roster_artists = list(artists_map.values())
+        return {
+            "roster_count": len(roster_artists),
+            "artists": roster_artists,
+            "total_catalog_tracks": len(own_releases),
+            "total_roster_streams": sum(a["total_streams"] for a in roster_artists),
+        }
+
     _ensure_releases_seeded()
     roster_artists = [
         {

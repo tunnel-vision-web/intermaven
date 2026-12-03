@@ -152,7 +152,7 @@ function PricingPage({ portal = 'music', subdomainPage = null, onOpenAuth, onToa
     'pricing.callout.body',
     isWestern
       ? 'Instant checkout via Visa, Mastercard, Apple Pay, Google Pay, or PayPal. Credits load the moment your payment confirms.'
-      : 'Send to Paybill 522900 or pay by card via Pesapal. Credits load the moment your payment confirms — no waiting, no approval.'
+      : 'Pay instantly via M-Pesa STK Push to your phone, or pay by card via Pesapal. Credits load the moment your payment confirms — no waiting, no approval.'
   );
   const [pricing, setPricing] = useState(null);
 

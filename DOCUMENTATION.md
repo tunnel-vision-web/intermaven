@@ -1446,3 +1446,17 @@ Mother-CMS is positioned as a **product differentiator** in addition to internal
   - Admin SEO Control Center (`/admin/seo` & Admin Console `SEO Manager` tab) managing `db.seo_config`, 18 `db.seo_pages` route overrides, dynamic `/sitemap.xml` & `/robots.txt`, Organization + `sameAs` JSON-LD `@graph`, consent-gated pixels, local-safe Open Graph / X Card & Google SERP previews, AI meta suggestions, and 1-click **Post-Audit Remediation** (`POST /api/admin/seo/remediate`, `100/100` verified SEO Audit score).
 - **Sidebar UX & Pinned Bottom Dock (`Dashboard.js`, `App.css`):**
   - Independent scrollable nav (`12px` items, `10px` collapsible `MY APPS` / `TOOLS` / `ADMIN & CMS` headers) with a pinned bottom footer dock keeping `Mother-CMS`, `SEO Manager`, `Admin Console`, `Settings`, and `Log Out` permanently visible.
+
+## 15.7 December 3, 2026 Role-Switching Security & AI Multi-Persona Onboarding
+- **Canonical Role Normalization & Public Schema (`backend/utils.py`, `backend/schemas.py`):**
+  - Added `normalize_role(r)` (mapping aliases like `"record label"` → `"label"`, `"music supervisor"` → `"supervisor"`, `"vc"` → `"investor"`), `VALID_NON_ADMIN_ROLES`, `VALID_CANONICAL_ROLES`, and `compute_is_admin(user)` computed strictly from database fields (`is_admin`, `role`, `admin_role`, `roles`).
+  - `serialize_user`, `UserResponse` (`/api/auth/me`), and `/api/sso/userinfo` (`/api/auth/sso/userinfo`) always expose `role`, `roles`, `is_admin`, and `admin_role`.
+- **Hardened Role Switching & Sandbox Gate (`backend/routes/sso.py`, `backend/routes/user.py`, `backend/routes/admin.py`, `backend/routes/distro.py`):**
+  - `POST /api/sso/switch-role` (and `/api/auth/sso/switch-role`) restricts `"admin"` and arbitrary role switching strictly to verified system admins; non-admins can only switch within their onboarded `roles` (403 Forbidden otherwise). `PUT /api/user/persona` enforces the same guard.
+  - `POST /api/admin/become-admin` is gated behind `DEV_SANDBOX_MODE` (`1`/`true`/`yes`), returning 403 in production.
+  - `/api/distro/roster` requires active `"label"` role or admin privileges and scopes non-admin queries to `user_id`.
+- **AI Multi-Persona Detection & User-Confirmed Onboarding (`backend/routes/ai.py`, `backend/routes/auth.py`, `AuthFormContent.js`, `Dashboard.js`):**
+  - `POST /api/ai/detect-personas` analyzes natural-language bios/descriptions via LLM with a deterministic keyword fallback, excludes `"admin"`, and filters `new_suggestions` against `current_roles` / `current_user.roles`.
+  - `POST /api/auth/register` accepts `roles: list[str]`, strips `"admin"`, normalizes entries, and sets `role = roles[0]`.
+  - `POST /api/auth/onboard-roles` appends user-confirmed non-admin roles (403 for `"admin"`) and optionally activates a newly onboarded role.
+  - Frontend `Dashboard.js` hides the Role Switcher for single-role users, filters options to `user.roles` for multi-role non-admins, and provides an **Add Persona** AI dropdown (`Add Another Persona (AI)`). Verified with `backend/tests/test_role_security_and_ai_personas.py` (7/7 passing) and `npm run build`.

@@ -21,11 +21,23 @@ export const LANGUAGES_LIST = [
   { code: 'es', short: 'ES', name: 'Spanish', native: 'Español', flag: '🇺🇸', market: 'US', accent: '#a855f7', textDark: '#ffffff' }
 ];
 
+export const BETA_COUNTRY_CODES = ['KE', 'UG', 'TZ', 'RW', 'BI', 'ET', 'SO', 'SS', 'SD', 'DJ', 'ER', 'US'];
+export const BETA_CURRENCY_CODES = ['KES', 'UGX', 'TZS', 'RWF', 'BIF', 'ETB', 'SOS', 'SSP', 'SDG', 'DJF', 'ERN', 'USD'];
+
 export const COUNTRY_FLAGS = {
-  KE: '🇰🇪', UG: '🇺🇬', TZ: '🇹🇿', RW: '🇷🇼', NG: '🇳🇬', GH: '🇬🇭', ZA: '🇿🇦',
-  US: '🇺🇸', CA: '🇨🇦', GB: '🇬🇧', EU: '🇪🇺', FR: '🇫🇷', DE: '🇩🇪', ES: '🇪🇸',
+  KE: '🇰🇪', UG: '🇺🇬', TZ: '🇹🇿', RW: '🇷🇼', BI: '🇧🇮', ET: '🇪🇹',
+  SO: '🇸🇴', SS: '🇸🇸', SD: '🇸🇩', DJ: '🇩🇯', ER: '🇪🇷',
+  US: '🇺🇸',
+  NG: '🇳🇬', GH: '🇬🇭', ZA: '🇿🇦',
+  CA: '🇨🇦', GB: '🇬🇧', EU: '🇪🇺', FR: '🇫🇷', DE: '🇩🇪', ES: '🇪🇸',
   IN: '🇮🇳', JP: '🇯🇵', AU: '🇦🇺'
 };
+
+const filterBetaCountries = (countries = []) =>
+  countries.filter((c) => BETA_COUNTRY_CODES.includes(c.code));
+
+const filterBetaCurrencies = (currencies = []) =>
+  currencies.filter((c) => BETA_CURRENCY_CODES.includes(c.code));
 
 const TRANSLATIONS = {
   en: { 'nav.home': 'Home', 'nav.tools': 'AI Tools', 'nav.apps': 'Apps', 'nav.pricing': 'Pricing', 'nav.about': 'About', 'nav.help': 'Help Center', 'nav.forum': 'Forum', 'nav.perfect_for': 'Perfect For' },
@@ -122,8 +134,8 @@ export function RegionProvider({ children }) {
   const [currencyInfo, setCurrencyInfo] = useState({ code: 'KES', symbol: 'KSh', name: 'Kenyan Shilling' });
   const [language, setLanguage] = useState('en');
   const [options, setOptions] = useState({
-    countries: fallbackData.countries,
-    currencies: fallbackData.currencies,
+    countries: filterBetaCountries(fallbackData.countries),
+    currencies: filterBetaCurrencies(fallbackData.currencies),
     languages: LANGUAGES_LIST
   });
   const [ready, setReady] = useState(false);
@@ -154,7 +166,11 @@ export function RegionProvider({ children }) {
     axios.get(`${API_URL}/api/geo/options`)
       .then((r) => {
         if (r.data && r.data.countries) {
-          setOptions(r.data);
+          setOptions({
+            ...r.data,
+            countries: filterBetaCountries(r.data.countries),
+            currencies: filterBetaCurrencies(r.data.currencies || [])
+          });
         }
       })
       .catch(() => { /* keep fallbackData */ });
@@ -375,10 +391,10 @@ export function RegionProvider({ children }) {
         const cc = (country || 'KE').toUpperCase();
         if (cc === 'US' || cc === 'CA') return '+1 (800) 555-0114';
         if (cc === 'GB') return '+44 800 016 6028';
-        if (cc === 'KE') return '+254 700 000 000';
+        if (cc === 'KE') return '+254 722 520 040';
         if (cc === 'NG') return '+234 800 000 0000';
         if (cc === 'ZA') return '+27 800 000 000';
-        return '+254 700 000 000';
+        return '+254 722 520 040';
       })(),
       contactPhoneCountry: (country || 'KE').toUpperCase(),
     }}>

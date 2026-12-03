@@ -10,6 +10,7 @@ class UserCreate(BaseModel):
     portal: Optional[str] = "music"
     persona: Optional[str] = None
     secondary_personas: Optional[List[str]] = None
+    roles: Optional[List[str]] = None
     terms_accepted: Optional[bool] = True
     privacy_accepted: Optional[bool] = True
     refund_accepted: Optional[bool] = True
@@ -58,11 +59,12 @@ class UserResponse(BaseModel):
     created_at: str
     avatar: Optional[str] = ""
     preferred_channel: Optional[str] = "email"
-    admin_role: Optional[str] = ""
-    is_admin: Optional[bool] = False
+    admin_role: Optional[str] = None
+    is_admin: bool = False
     persona: Optional[str] = "creator"
     secondary_personas: List[str] = []
-    role: Optional[str] = ""
+    role: str = "creator"
+    roles: List[str] = []
 
 class TokenResponse(BaseModel):
     access_token: str

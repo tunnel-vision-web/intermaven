@@ -29,7 +29,7 @@ const NETWORK_PLATFORMS = [
 const AboutPage = () => {
   const { contactPhone, isWestern } = useRegion() || {};
   const phoneLabel = useCms('about.phone_label', isWestern ? 'PHONE' : 'WHATSAPP');
-  const phone = useCms('footer.contact.phone', contactPhone || '+254 700 000 000');
+  const phone = useCms('footer.contact.phone', contactPhone || '+254 722 520 040');
   const businessHours = useCms('about.business_hours', isWestern ? 'Mon–Fri, 9am–5pm ET' : 'Mon–Fri, 9am–5pm EAT');
   const basedIn = useCms('about.based_in', isWestern ? 'Atlanta, USA · Nairobi, Kenya' : 'Nairobi, Kenya');
 

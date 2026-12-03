@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { INTERMAVEN_LOGO } from '../../imageRegistry';
 import RegionSwitcher from './RegionSwitcher';
@@ -8,7 +8,10 @@ import { useAuth } from '../../App';
 function Navbar({ onOpenAuth, onOpenSignIn, portal = 'music', onToast }) {
   const { user } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const currentPath = location.pathname;
+  const handleStartFree = () => (onOpenAuth ? onOpenAuth() : navigate('/auth?mode=register'));
+  const handleSignIn = () => (onOpenSignIn ? onOpenSignIn() : navigate('/auth?mode=signin'));
   const [communityOpen, setCommunityOpen] = useState(false);
   const communityTimer = useRef(null);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -202,10 +205,10 @@ function Navbar({ onOpenAuth, onOpenSignIn, portal = 'music', onToast }) {
               </Link>
             ) : (
               <>
-                <button className="ncta" onClick={onOpenAuth} data-testid="nav-get-started">
+                <button className="ncta" onClick={handleStartFree} data-testid="nav-get-started">
                   Start free
                 </button>
-                <button className="ncta secondary" onClick={onOpenSignIn} data-testid="nav-sign-in">
+                <button className="ncta secondary" onClick={handleSignIn} data-testid="nav-sign-in">
                   Sign in
                 </button>
               </>
@@ -240,10 +243,10 @@ function Navbar({ onOpenAuth, onOpenSignIn, portal = 'music', onToast }) {
             </Link>
           ) : (
             <>
-              <button className="ncta" onClick={() => { closeMobileMenu(); onOpenAuth(); }}>
+              <button className="ncta" onClick={() => { closeMobileMenu(); handleStartFree(); }}>
                 Start free
               </button>
-              <button className="nsign" onClick={() => { closeMobileMenu(); onOpenSignIn(); }}>
+              <button className="nsign" onClick={() => { closeMobileMenu(); handleSignIn(); }}>
                 Sign in
               </button>
             </>

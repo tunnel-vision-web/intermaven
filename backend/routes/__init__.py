@@ -7,11 +7,12 @@ from .epk import epk_router
 from .notifications import router as notifications_router
 from .ai import router as ai_router
 from .public import router as public_router
+from .careers import router as careers_router
 from .crm import router as crm_router
 from .admin import router as admin_router
 from .geo import router as geo_router
 from .pricing import router as pricing_router
-from .sso import router as sso_router
+from .sso import router as sso_router, sso_api_router
 from .wizard import router as wizard_router
 from .strategies import router as strategies_router
 from .channels import router as channels_router
@@ -44,12 +45,14 @@ __all__ = [
     "notifications_router",
     "ai_router",
     "public_router",
+    "careers_router",
     "crm_router",
     "crm_smart_router",
     "admin_router",
     "geo_router",
     "pricing_router",
     "sso_router",
+    "sso_api_router",
     "wizard_router",
     "strategies_router",
     "channels_router",

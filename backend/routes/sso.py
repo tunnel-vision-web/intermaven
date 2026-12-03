@@ -11,9 +11,20 @@ from pydantic import BaseModel
 from bson import ObjectId
 
 from config import db, JWT_SECRET, JWT_ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
-from utils import get_current_user, create_access_token, serialize_user
+from utils import (
+    get_current_user,
+    create_access_token,
+    serialize_user,
+    normalize_role,
+    deduplicate,
+    compute_is_admin,
+    VALID_CANONICAL_ROLES,
+    CREATIVE_PERSONAS,
+    SYSTEM_ADMIN_ROLES,
+)
 
 router = APIRouter(prefix="/api/auth/sso", tags=["sso"])
+sso_api_router = APIRouter(prefix="/api/sso", tags=["sso"])
 logger = logging.getLogger("intermaven.sso")
 
 # Pre-configured list of allowed partner clients (first-party/partner domains)
@@ -225,20 +236,82 @@ async def sso_token(
         "expires_in": ACCESS_TOKEN_EXPIRE_MINUTES * 60
     }
 
+@sso_api_router.get("/userinfo")
 @router.get("/userinfo")
 async def sso_userinfo(current_user: dict = Depends(get_current_user)):
     """
-    Standard OIDC UserInfo endpoint. Returns verified profile details.
+    Standard OIDC UserInfo endpoint. Returns verified profile details including role/roles/is_admin.
     """
+    public = serialize_user(current_user)
     return {
         "sub": str(current_user["_id"]),
-        "email": current_user.get("email", ""),
+        "email": public["email"],
         "email_verified": True,
-        "name": f"{current_user.get('first_name', '')} {current_user.get('last_name', '')}".strip() or current_user.get("email"),
-        "given_name": current_user.get("first_name", ""),
-        "family_name": current_user.get("last_name", ""),
-        "portal": current_user.get("portal", "music"),
-        "plan": current_user.get("plan", "free")
+        "name": f"{public['first_name']} {public['last_name']}".strip() or public["email"],
+        "given_name": public["first_name"],
+        "family_name": public["last_name"],
+        "portal": public["portal"],
+        "plan": public["plan"],
+        "role": public["role"],
+        "roles": public["roles"],
+        "is_admin": public["is_admin"],
+        "admin_role": public["admin_role"],
+    }
+
+
+class SwitchRoleRequest(BaseModel):
+    role: str
+
+
+@sso_api_router.post("/switch-role")
+@router.post("/switch-role")
+def switch_active_role(payload: SwitchRoleRequest, current_user: dict = Depends(get_current_user)):
+    """Strict role switching: admins may switch to any canonical role; non-admins only to onboarded roles."""
+    raw_role = (payload.role or "").lower().strip()
+    target_role = "admin" if raw_role in SYSTEM_ADMIN_ROLES else normalize_role(raw_role)
+
+    # 1. Validate against Intermaven's canonical persona set
+    if target_role not in VALID_CANONICAL_ROLES:
+        raise HTTPException(status_code=400, detail=f"Invalid persona role '{payload.role}'")
+
+    # 2. Compute verified admin status from DB user (never from request payload)
+    raw_roles = list(current_user.get("roles") or [current_user.get("role") or current_user.get("persona") or "creator"])
+    is_admin = compute_is_admin(current_user)
+    allowed_roles = deduplicate([
+        "admin" if str(r).lower().strip() in SYSTEM_ADMIN_ROLES else normalize_role(str(r))
+        for r in raw_roles
+        if str(r).strip()
+    ])
+
+    # 3. Enforce Rule 1 & Rule 2
+    if is_admin:
+        if "admin" not in allowed_roles:
+            allowed_roles.append("admin")
+        update_fields: dict = {"role": target_role, "roles": allowed_roles, "is_admin": True}
+    else:
+        if target_role == "admin":
+            raise HTTPException(status_code=403, detail="Only administrators can switch to the admin role.")
+        if target_role not in allowed_roles:
+            raise HTTPException(status_code=403, detail=f"You have not onboarded for the '{target_role}' role.")
+        update_fields = {"role": target_role, "roles": allowed_roles}
+
+    if target_role != "admin":
+        update_fields["persona"] = target_role
+        if target_role in CREATIVE_PERSONAS:
+            update_fields["portal"] = "music"
+        elif target_role != "affiliate":
+            update_fields["portal"] = "business"
+
+    if db is not None:
+        db.users.update_one({"_id": current_user["_id"]}, {"$set": update_fields})
+
+    refreshed_token = create_access_token(data={"sub": str(current_user["_id"])})
+    return {
+        "ok": True,
+        "active_role": target_role,
+        "roles": allowed_roles,
+        "is_admin": is_admin,
+        "access_token": refreshed_token,
     }
 
 

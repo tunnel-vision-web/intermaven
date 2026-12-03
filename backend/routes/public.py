@@ -1,12 +1,14 @@
 ﻿from datetime import datetime, timezone
 from typing import Optional, List
+import uuid
 from bson import ObjectId
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, EmailStr
 
 from config import db
 from services.crm_ingest import sync_lead_to_smart_crm
+from utils import get_current_user
 
 router = APIRouter(tags=["public"])
 
@@ -531,4 +533,79 @@ async def get_forum_post(slug: str):
     if isinstance(post.get("created_at"), datetime):
         post["created_at"] = post["created_at"].isoformat()
     return post
+
+
+# ============== ARTICLE & BLOG COMMENTS ==============
+
+class ArticleCommentCreate(BaseModel):
+    target_type: str = "article"  # "article" or "blog"
+    slug: str
+    text: str
+
+
+@router.get("/api/comments")
+async def list_comments(slug: str, target_type: str = "article"):
+    """List persisted comments for a help/forum article or blog post."""
+    t_type = target_type if target_type in ("article", "blog") else "article"
+    rows = list(
+        db.article_comments.find({"target_type": t_type, "slug": slug})
+        .sort("created_at", 1)
+        .limit(200)
+    )
+    comments = []
+    for row in rows:
+        created = row.get("created_at")
+        comments.append({
+            "id": row.get("id") or str(row.get("_id")),
+            "target_type": row.get("target_type", t_type),
+            "slug": row.get("slug", slug),
+            "author": row.get("author", "Member"),
+            "author_role": row.get("author_role", "Member"),
+            "text": row.get("text", ""),
+            "created_at": created.isoformat() if isinstance(created, datetime) else str(created or ""),
+        })
+    return {"comments": comments}
+
+
+@router.post("/api/comments")
+async def create_comment(payload: ArticleCommentCreate, current_user: dict = Depends(get_current_user)):
+    """Create a comment on an article or blog post (registered users only)."""
+    t_type = payload.target_type.strip().lower()
+    if t_type not in ("article", "blog"):
+        raise HTTPException(status_code=400, detail="target_type must be 'article' or 'blog'")
+    slug = payload.slug.strip()
+    text = payload.text.strip()
+    if not slug:
+        raise HTTPException(status_code=400, detail="slug is required")
+    if not text:
+        raise HTTPException(status_code=400, detail="Comment text cannot be empty")
+    if len(text) > 2000:
+        raise HTTPException(status_code=400, detail="Comment text cannot exceed 2000 characters")
+
+    full_name = f"{current_user.get('first_name', '')} {current_user.get('last_name', '')}".strip()
+    author = full_name or current_user.get("name") or current_user.get("email", "Member").split("@")[0]
+    now = datetime.now(timezone.utc)
+    doc = {
+        "id": str(uuid.uuid4()),
+        "target_type": t_type,
+        "slug": slug,
+        "user_id": current_user.get("user_id") or str(current_user.get("_id", "")),
+        "author": author,
+        "author_role": current_user.get("persona") or current_user.get("role") or "Member",
+        "text": text,
+        "created_at": now,
+    }
+    db.article_comments.insert_one(doc)
+    return {
+        "success": True,
+        "comment": {
+            "id": doc["id"],
+            "target_type": doc["target_type"],
+            "slug": doc["slug"],
+            "author": doc["author"],
+            "author_role": doc["author_role"],
+            "text": doc["text"],
+            "created_at": now.isoformat(),
+        },
+    }
 

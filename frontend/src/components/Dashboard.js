@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth, api } from '../App';
+import { useAuth, api, setInMemoryToken } from '../App';
 import { 
   Home, Users, FileText, HardDrive, Settings, LogOut,
   Palette, Music, Share2, Film, Presentation, Bell,
   TrendingUp, Download, Upload, BarChart3, DollarSign, UserPlus,
   BookOpen, Sparkles, Library, ShoppingBag, Plug, Smartphone, Receipt,
-  Activity, Globe, Shield, Eye, EyeOff
+  Activity, Globe, Shield, Eye, EyeOff, Briefcase
 } from 'lucide-react';
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -35,7 +35,7 @@ import StrategyPanel from './wizard/StrategyPanel';
 import RequiredChannelsCard from './wizard/RequiredChannelsCard';
 import FlatIcon from './FlatIcon';
 import AppHelpAiControls from './AppHelpAiControls';
-import { PERSONAS, getPersonaMeta } from '../data/personasCatalog';
+import { PERSONAS, getPersonaMeta, normalizeClientRole, getDefaultTabForRole } from '../data/personasCatalog';
 
 const APPS = {
   brandkit: { id: 'brandkit', name: 'Brand Kit AI', color: '#10b981', icon: Palette, portals: ['business'] },
@@ -85,13 +85,118 @@ function Dashboard({ initialPanel = 'overview' }) {
   const [notifCategory, setNotifCategory] = useState('all');
   const [notifUnreadOnly, setNotifUnreadOnly] = useState(false);
   const [showAdminMenu, setShowAdminMenu] = useState(false);
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
+  const [personaDetectText, setPersonaDetectText] = useState('');
+  const [personaDetectLoading, setPersonaDetectLoading] = useState(false);
+  const [personaSuggestions, setPersonaSuggestions] = useState([]);
+  const [personaOnboardBusy, setPersonaOnboardBusy] = useState('');
+  const [personaDetectMsg, setPersonaDetectMsg] = useState('');
 
-  const handlePersonaChange = async (newPersona) => {
+  // 1. Admin check: ONLY from backend-hydrated session user (never localStorage)
+  const isAdminUser = Boolean(
+    user?.is_admin === true ||
+    ['super_admin', 'admin'].includes((user?.admin_role || '').toLowerCase()) ||
+    ['super_admin', 'admin'].includes((user?.role || '').toLowerCase()) ||
+    (Array.isArray(user?.roles) &&
+      user.roles.some((r) => ['super_admin', 'admin'].includes(String(r).toLowerCase())))
+  );
+  const isSystemAdmin = isAdminUser;
+
+  // 2. Normalized onboarded roles
+  const onboardedRoles = useMemo(() => {
+    const raw = Array.isArray(user?.roles) && user.roles.length > 0
+      ? user.roles
+      : [user?.role || user?.persona || 'creator'];
+    return [...new Set(raw.map(normalizeClientRole).filter(Boolean))];
+  }, [user?.roles, user?.role, user?.persona]);
+
+  // 3. Visible switcher options
+  const visibleSwitchRoles = useMemo(() => {
+    if (isAdminUser) return PERSONAS;
+    return PERSONAS.filter((r) => r.key !== 'admin' && onboardedRoles.includes(r.key));
+  }, [isAdminUser, onboardedRoles]);
+
+  // 4. Only show switcher to Admins or Multi-Role users (2+ roles)
+  const canShowRoleSwitcher = isAdminUser || visibleSwitchRoles.length > 1;
+
+  const handleSwitchRole = async (targetRoleRaw) => {
+    const targetRole = targetRoleRaw === 'admin' ? 'admin' : normalizeClientRole(targetRoleRaw);
+    if (!targetRole) return;
+    if (!isAdminUser && (targetRole === 'admin' || !onboardedRoles.includes(targetRole))) {
+      return;
+    }
     try {
-      const res = await api.put('/api/user/persona', { persona: newPersona });
-      if (res.data && updateUser) updateUser(res.data);
+      const res = await api.post('/api/sso/switch-role', { role: targetRole });
+      if (!res.data?.ok) return;
+      if (res.data.access_token) {
+        try {
+          localStorage.setItem('token', res.data.access_token);
+        } catch (e) {}
+        setInMemoryToken(res.data.access_token);
+      }
+      if (updateUser) {
+        updateUser({
+          ...user,
+          role: res.data.active_role || targetRole,
+          persona: targetRole !== 'admin' ? (res.data.active_role || targetRole) : user?.persona,
+          roles: res.data.roles || user?.roles,
+          is_admin: isAdminUser,
+        });
+      }
+      const nextTab = getDefaultTabForRole(targetRole);
+      if (nextTab) setActivePanel(nextTab);
+      setShowAdminMenu(false);
+      setShowAccountMenu(false);
     } catch (err) {
-      console.error('Failed to switch persona:', err);
+      console.error('Failed to switch role:', err);
+    }
+  };
+
+  const handleDetectPostOnboardingPersonas = async () => {
+    const queryText = (personaDetectText || user?.bio || user?.brand_name || '').trim();
+    if (!queryText) {
+      setPersonaDetectMsg('Describe what else you do (e.g., DJ, record label, affiliate).');
+      return;
+    }
+    setPersonaDetectLoading(true);
+    setPersonaDetectMsg('');
+    try {
+      const res = await api.post('/api/ai/detect-personas', {
+        text: queryText,
+        brand_name: user?.brand_name || '',
+        biography: user?.bio || '',
+        current_roles: onboardedRoles,
+        context: 'post_onboarding',
+      });
+      const next = res.data?.new_suggestions || [];
+      setPersonaSuggestions(next);
+      if (next.length === 0) {
+        setPersonaDetectMsg('No new personas detected beyond your current roles.');
+      }
+    } catch (err) {
+      setPersonaDetectMsg(err.response?.data?.detail || 'Could not detect personas right now.');
+    } finally {
+      setPersonaDetectLoading(false);
+    }
+  };
+
+  const handleOnboardSuggestedRole = async (roleKey) => {
+    setPersonaOnboardBusy(roleKey);
+    setPersonaDetectMsg('');
+    try {
+      const res = await api.post('/api/auth/onboard-roles', {
+        roles: [roleKey],
+        activate_role: roleKey,
+      });
+      if (res.data?.user && updateUser) {
+        updateUser(res.data.user);
+      }
+      setPersonaSuggestions((prev) => prev.filter((s) => s.role !== roleKey));
+      setPersonaDetectMsg(`Added "${roleKey}" to your onboarded personas!`);
+    } catch (err) {
+      setPersonaDetectMsg(err.response?.data?.detail || 'Failed to onboard role.');
+    } finally {
+      setPersonaOnboardBusy('');
     }
   };
 
@@ -542,28 +647,37 @@ function Dashboard({ initialPanel = 'overview' }) {
         {/* Top-Right Header Elements */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingRight: '20px', flexWrap: 'wrap' }}>
           
-          {/* Persona Switcher */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.04)', border: '1px solid #334155', borderRadius: '8px', padding: '4px 8px' }}>
-            <FlatIcon name={getPersonaMeta(user?.persona).icon} size={20} color={getPersonaMeta(user?.persona).accent} />
-            <select
-              value={user?.persona || 'creator'}
-              onChange={(e) => handlePersonaChange(e.target.value)}
-              aria-label="Active Persona"
-              data-testid="dashboard-persona-select"
-              style={{ background: 'transparent', border: 'none', color: '#e2e8f0', fontSize: '12px', fontWeight: 600, cursor: 'pointer', outline: 'none' }}
-            >
-              <optgroup label="Creative & Media" style={{ background: '#0f172a' }}>
-                {PERSONAS.filter((p) => p.side === 'creative').map((p) => (
-                  <option key={p.key} value={p.key} style={{ background: '#0f172a' }}>{p.shortLabel}</option>
-                ))}
-              </optgroup>
-              <optgroup label="Business & Enterprise" style={{ background: '#0f172a' }}>
-                {PERSONAS.filter((p) => p.side === 'business').map((p) => (
-                  <option key={p.key} value={p.key} style={{ background: '#0f172a' }}>{p.shortLabel}</option>
-                ))}
-              </optgroup>
-            </select>
-          </div>
+          {/* Role / Persona Switcher (Only for Admins or Multi-Role users with 2+ onboarded roles) */}
+          {canShowRoleSwitcher && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.04)', border: '1px solid #334155', borderRadius: '8px', padding: '4px 8px' }}>
+              <FlatIcon name={getPersonaMeta(user?.role || user?.persona).icon} size={20} color={getPersonaMeta(user?.role || user?.persona).accent} />
+              <select
+                value={user?.role || user?.persona || 'creator'}
+                onChange={(e) => handleSwitchRole(e.target.value)}
+                aria-label="Active Persona"
+                data-testid="dashboard-persona-select"
+                style={{ background: 'transparent', border: 'none', color: '#e2e8f0', fontSize: '12px', fontWeight: 600, cursor: 'pointer', outline: 'none' }}
+              >
+                {isAdminUser && (
+                  <option value="admin" style={{ background: '#0f172a' }}>System Admin</option>
+                )}
+                {visibleSwitchRoles.filter((p) => p.side === 'creative').length > 0 && (
+                  <optgroup label="Creative & Media" style={{ background: '#0f172a' }}>
+                    {visibleSwitchRoles.filter((p) => p.side === 'creative').map((p) => (
+                      <option key={p.key} value={p.key} style={{ background: '#0f172a' }}>{p.shortLabel}</option>
+                    ))}
+                  </optgroup>
+                )}
+                {visibleSwitchRoles.filter((p) => p.side === 'business').length > 0 && (
+                  <optgroup label="Business & Enterprise" style={{ background: '#0f172a' }}>
+                    {visibleSwitchRoles.filter((p) => p.side === 'business').map((p) => (
+                      <option key={p.key} value={p.key} style={{ background: '#0f172a' }}>{p.shortLabel}</option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </div>
+          )}
 
           {/* Get Help & Ask AI */}
           <AppHelpAiControls appId={activePanel} persona={user?.persona || 'creator'} compact />
@@ -748,8 +862,8 @@ function Dashboard({ initialPanel = 'overview' }) {
             )}
           </div>
 
-          {/* Top-Right Admin Functions (for admins) */}
-          {user?.admin_role && (
+          {/* Top-Right Admin Functions (System Admin only) */}
+          {isSystemAdmin && (
             <div style={{ position: 'relative' }}>
               <button
                 type="button"
@@ -781,6 +895,145 @@ function Dashboard({ initialPanel = 'overview' }) {
                   <button type="button" onClick={() => { setActivePanel('cms'); setShowAdminMenu(false); }} style={{ width: '100%', textAlign: 'left', padding: '9px 12px', background: 'transparent', border: 'none', color: '#34d399', fontSize: '12px', fontWeight: 600, cursor: 'pointer', borderRadius: '6px' }}>
                     Mother-CMS Studio
                   </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Non-Admin Account & Add Another Persona (AI) Dropdown */}
+          {!isAdminUser && (
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!personaDetectText && (user?.bio || user?.brand_name)) {
+                    setPersonaDetectText(user.bio || user.brand_name);
+                  }
+                  setShowAccountMenu((v) => !v);
+                }}
+                data-testid="account-persona-menu-btn"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '6px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid #334155',
+                  background: showAccountMenu ? 'rgba(34,211,238,0.16)' : 'rgba(255,255,255,0.04)',
+                  color: '#e2e8f0',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <Sparkles size={14} color="#22d3ee" />
+                <span>Add Persona</span>
+              </button>
+              {showAccountMenu && (
+                <div
+                  data-testid="account-persona-dropdown"
+                  style={{
+                    position: 'absolute',
+                    top: '42px',
+                    right: 0,
+                    width: '320px',
+                    maxWidth: '90vw',
+                    background: '#0f172a',
+                    border: '1px solid #334155',
+                    borderRadius: '12px',
+                    padding: '14px',
+                    zIndex: 130,
+                    boxShadow: '0 20px 35px rgba(0,0,0,0.65)',
+                  }}
+                >
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#f1f5f9', marginBottom: '4px' }}>
+                    Add Another Persona (AI)
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '8px' }}>
+                    Active roles: {onboardedRoles.join(', ')}
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={personaDetectText}
+                    onChange={(e) => setPersonaDetectText(e.target.value)}
+                    placeholder="Describe what else you do (e.g., I also DJ club nights and run an affiliate link)..."
+                    style={{
+                      width: '100%',
+                      background: '#1e293b',
+                      border: '1px solid #334155',
+                      borderRadius: '8px',
+                      padding: '8px',
+                      color: '#f1f5f9',
+                      fontSize: '12px',
+                      resize: 'vertical',
+                      marginBottom: '8px',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleDetectPostOnboardingPersonas}
+                    disabled={personaDetectLoading}
+                    style={{
+                      width: '100%',
+                      padding: '7px 10px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
+                      color: '#fff',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: personaDetectLoading ? 'wait' : 'pointer',
+                    }}
+                  >
+                    {personaDetectLoading ? 'Detecting...' : 'Detect Personas with AI'}
+                  </button>
+                  {personaDetectMsg && (
+                    <div style={{ fontSize: '11px', color: '#38bdf8', marginTop: '8px' }}>{personaDetectMsg}</div>
+                  )}
+                  {personaSuggestions.length > 0 && (
+                    <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {personaSuggestions.map((s) => (
+                        <div
+                          key={s.role}
+                          style={{
+                            padding: '8px',
+                            borderRadius: '8px',
+                            background: 'rgba(255,255,255,0.04)',
+                            border: '1px solid #334155',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '8px',
+                          }}
+                        >
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: '12px', fontWeight: 700, color: '#f1f5f9' }}>
+                              {getPersonaMeta(s.role).shortLabel} ({Math.round((s.confidence || 0.8) * 100)}%)
+                            </div>
+                            <div style={{ fontSize: '11px', color: '#94a3b8' }}>{s.reason}</div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={personaOnboardBusy === s.role}
+                            onClick={() => handleOnboardSuggestedRole(s.role)}
+                            style={{
+                              flexShrink: 0,
+                              padding: '5px 9px',
+                              borderRadius: '6px',
+                              border: 'none',
+                              background: '#10b981',
+                              color: '#fff',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {personaOnboardBusy === s.role ? '...' : '+ Onboard'}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -948,7 +1201,7 @@ function Dashboard({ initialPanel = 'overview' }) {
 
           {/* PINNED BOTTOM DOCK: ADMIN & CMS + SETTINGS + LOG OUT (always visible) */}
           <div className="dashboard-sidebar-nav" style={{ flexShrink: 0, borderTop: '1px solid #334155', padding: '6px 0 10px', backgroundColor: '#1e2937', fontSize: '12px' }}>
-            {(user?.admin_role || user?.is_admin || user?.role === 'admin') && (
+            {isSystemAdmin && (
               <>
                 <button
                   type="button"
@@ -987,6 +1240,15 @@ function Dashboard({ initialPanel = 'overview' }) {
                     >
                       <Shield size={18} color="#f59e0b" />
                       {!collapsed && <span>Admin Console</span>}
+                    </button>
+
+                    <button
+                      onClick={() => setActivePanel('careers')}
+                      data-testid="sidebar-careers-btn"
+                      style={{ width: '100%', padding: collapsed ? '10px 12px' : '8px 24px', display: 'flex', alignItems: 'center', gap: '12px', background: activePanel === 'careers' ? '#334155' : 'transparent', border: 'none', color: '#a855f7', textAlign: 'left', cursor: 'pointer', fontWeight: 600, fontSize: '12px' }}
+                    >
+                      <Briefcase size={18} color="#a855f7" />
+                      {!collapsed && <span>Careers &amp; Hiring</span>}
                     </button>
                   </>
                 )}
@@ -1737,12 +1999,12 @@ function Dashboard({ initialPanel = 'overview' }) {
               <AppMarketplacePanel onLaunchApp={(panelId) => setActivePanel(panelId)} />
             </div>
           )}
-          {(activePanel === 'admin' || activePanel === 'cms' || activePanel === 'seo') && (
+          {isSystemAdmin && (activePanel === 'admin' || activePanel === 'cms' || activePanel === 'seo' || activePanel === 'careers') && (
             <div style={{ flex: 1, height: '100%', overflow: 'auto' }}>
               <AdminPanel
                 user={user}
                 onBack={() => setActivePanel('overview')}
-                initialTab={activePanel === 'cms' ? 'cms' : activePanel === 'seo' ? 'seo' : 'users'}
+                initialTab={activePanel === 'cms' ? 'cms' : activePanel === 'seo' ? 'seo' : activePanel === 'careers' ? 'careers' : 'users'}
               />
             </div>
           )}

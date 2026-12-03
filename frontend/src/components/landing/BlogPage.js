@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Navbar from './Navbar';
 import Footer from './Footer';
+import CommentsSection from './CommentsSection';
 import { Clock, User, ChevronLeft } from 'lucide-react';
 import '../../styles/landing.css';
 
@@ -146,6 +147,8 @@ function BlogPage() {
                   {activePost.content}
                 </div>
               </article>
+
+              <CommentsSection targetType="blog" slug={activePost.slug} />
             </div>
           ) : (
             /* Blog List View */

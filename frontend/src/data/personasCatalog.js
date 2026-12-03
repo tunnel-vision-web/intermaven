@@ -260,7 +260,86 @@ export const PERSONAS = [
       { slug: 'distribution-tracker-guide', title: 'How Distribution Telemetry De-Risks Music Financing', category: 'Analytics' },
     ],
   },
+  {
+    key: 'affiliate',
+    side: 'business',
+    portal: 'business',
+    label: 'Affiliate Partners',
+    shortLabel: 'Affiliates',
+    subtitle: 'Referrals, Commissions & Partner Links',
+    tagline: 'Share referral links, track conversions, and earn tiered commissions across the ecosystem.',
+    accent: '#22c55e',
+    icon: 'crm',
+    recommendedApps: ['crm', 'social', 'brandkit'],
+    onboardingSteps: [
+      { title: 'Generate your Referral Link', desc: 'Get your unique partner code and 90-day attribution link.' },
+      { title: 'Share with Creators & Businesses', desc: 'Use Social AI to craft high-converting partner posts.' },
+      { title: 'Track Conversions & Payouts', desc: 'Monitor real-time commissions and payout settlements.' },
+    ],
+    recommendedReading: [
+      { slug: 'smart-crm-reachout', title: 'Promoting Partner Links with Smart CRM', category: 'Growth' },
+    ],
+  },
 ];
+
+const CLIENT_ROLE_ALIASES = {
+  artist: 'creator',
+  creators: 'creator',
+  artists: 'creator',
+  songwriter: 'creator',
+  producer: 'creator',
+  musician: 'creator',
+  podcast: 'podcaster',
+  podcasters: 'podcaster',
+  'record label': 'label',
+  'record labels': 'label',
+  labels: 'label',
+  djs: 'dj',
+  curator: 'dj',
+  'music supervisor': 'supervisor',
+  'music supervisors': 'supervisor',
+  supervisors: 'supervisor',
+  sync: 'supervisor',
+  'media house': 'media-house',
+  'media houses': 'media-house',
+  media_house: 'media-house',
+  listener: 'consumer',
+  listeners: 'consumer',
+  fan: 'consumer',
+  fans: 'consumer',
+  founders: 'founder',
+  sme: 'founder',
+  startup: 'founder',
+  merchants: 'merchant',
+  retailer: 'merchant',
+  agencies: 'agency',
+  manager: 'agency',
+  corporates: 'corporate',
+  enterprise: 'corporate',
+  investors: 'investor',
+  vc: 'investor',
+  affiliates: 'affiliate',
+  partner: 'affiliate',
+  referral: 'affiliate',
+  super_admin: 'admin',
+  superadmin: 'admin',
+  administrator: 'admin',
+};
+
+export function normalizeClientRole(r) {
+  const cleaned = String(r || '').trim().toLowerCase();
+  if (!cleaned) return '';
+  return CLIENT_ROLE_ALIASES[cleaned] || cleaned;
+}
+
+export function getDefaultTabForRole(roleKey) {
+  if (roleKey === 'admin') return 'admin';
+  const meta = PERSONAS_BY_KEY[roleKey];
+  if (meta && meta.recommendedApps && meta.recommendedApps.length > 0) {
+    return 'overview';
+  }
+  return 'overview';
+}
 
 export const PERSONAS_BY_KEY = PERSONAS.reduce((acc, p) => {
   acc[p.key] = p;
@@ -268,6 +347,19 @@ export const PERSONAS_BY_KEY = PERSONAS.reduce((acc, p) => {
 }, {});
 
 export function getPersonaMeta(key) {
+  if (key === 'admin') {
+    return {
+      key: 'admin',
+      label: 'System Admin',
+      shortLabel: 'Admin',
+      accent: '#ef4444',
+      icon: 'crm',
+      portal: 'business',
+      onboardingSteps: [],
+      recommendedApps: [],
+      recommendedReading: [],
+    };
+  }
   return PERSONAS_BY_KEY[key] || PERSONAS_BY_KEY.founder;
 }
 

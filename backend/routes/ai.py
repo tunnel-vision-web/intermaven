@@ -1,13 +1,23 @@
+import asyncio
+import json
 import os
+import re
 from datetime import datetime, timezone, timedelta
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from pydantic import BaseModel
 
 from config import db
-from utils import get_current_user, get_system_settings
+from utils import (
+    get_current_user,
+    get_optional_user,
+    get_system_settings,
+    normalize_role,
+    deduplicate,
+    VALID_NON_ADMIN_ROLES,
+)
 
 router = APIRouter(tags=["ai"])
 
@@ -484,3 +494,127 @@ async def delete_ai_output(output_id: str, current_user: dict = Depends(get_curr
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Output not found")
     return {"success": True}
+
+
+class DetectPersonasRequest(BaseModel):
+    text: str = ""
+    brand_name: str = ""
+    biography: str = ""
+    current_roles: List[str] = []
+    context: str = "onboarding"  # "onboarding" | "post_onboarding"
+
+
+_PERSONA_KEYWORDS: list[tuple[str, list[str], str]] = [
+    ("dj", ["dj", "deejay", "turntable", "club set", "live mix", "mixes", "remix", "crate", "resident dj"], "Matches DJ & curator activities such as live sets, mixes, or DJ pools."),
+    ("label", ["record label", "label", "roster", "imprint", "a&r", "ddex", "sign artists", "manage artists"], "Matches record label operations like managing an artist roster or catalog."),
+    ("affiliate", ["affiliate", "referral", "refer", "commission", "ambassador", "partner link", "promo code"], "Matches affiliate and referral partner promotion."),
+    ("podcaster", ["podcast", "podcaster", "episode", "rss", "show host", "audio show"], "Matches podcasting, episode distribution, and show sponsorships."),
+    ("supervisor", ["music supervisor", "supervisor", "sync", "licensing", "film", "tv", "ad brief", "placement"], "Matches music supervision, sync licensing, and film/TV briefs."),
+    ("media-house", ["radio", "broadcast", "media house", "station", "tv network", "ad inventory"], "Matches media house and broadcast programming."),
+    ("creator", ["artist", "singer", "songwriter", "producer", "musician", "release music", "epk", "album", "single", "beatmaker"], "Matches independent music creation, releases, and EPK management."),
+    ("agency", ["agency", "manager", "talent manager", "management", "multi-client", "pr agency"], "Matches agency and talent management across multiple clients."),
+    ("founder", ["founder", "startup", "sme", "entrepreneur", "business", "company", "saas", "brand"], "Matches business founder and startup growth workflows."),
+    ("merchant", ["merchant", "retail", "store", "shop", "pos", "inventory", "merch", "checkout"], "Matches retail, merch, and POS sales operations."),
+    ("corporate", ["corporate", "sponsor", "sponsorship", "enterprise", "brand partnership"], "Matches corporate brand sponsorships and enterprise campaigns."),
+    ("investor", ["investor", "vc", "venture capital", "angel", "fund", "deal flow", "portfolio"], "Matches investor and venture capital deal flow."),
+    ("consumer", ["listener", "fan", "stream", "events", "tickets"], "Matches listener and fan experiences."),
+]
+
+
+def _keyword_detect_personas(combined_text: str) -> list[dict]:
+    lowered = combined_text.lower()
+    matches: list[dict] = []
+    for role_id, keywords, reason in _PERSONA_KEYWORDS:
+        hits = sum(1 for kw in keywords if re.search(rf"\b{re.escape(kw)}\b", lowered))
+        if hits > 0:
+            confidence = min(0.95, 0.72 + 0.08 * (hits - 1))
+            matches.append({"role": role_id, "reason": reason, "confidence": round(confidence, 2)})
+    return matches
+
+
+def _parse_llm_persona_json(raw: str) -> list[dict]:
+    if not raw or not isinstance(raw, str):
+        return []
+    match = re.search(r"\[[\s\S]*\]", raw)
+    if not match:
+        return []
+    try:
+        parsed = json.loads(match.group(0))
+        if not isinstance(parsed, list):
+            return []
+        return [item for item in parsed if isinstance(item, dict)]
+    except Exception:
+        return []
+
+
+@router.post("/api/ai/detect-personas")
+async def detect_personas(
+    payload: DetectPersonasRequest,
+    current_user: Optional[dict] = Depends(get_optional_user),
+):
+    """Detect matching non-admin Intermaven personas from natural language, with deterministic fallback."""
+    combined = " ".join(
+        part.strip()
+        for part in (payload.text, payload.brand_name, payload.biography)
+        if part and part.strip()
+    )
+    if not combined:
+        return {"ok": True, "detected_roles": [], "suggestions": [], "new_suggestions": []}
+
+    llm_suggestions: list[dict] = []
+    if os.environ.get("EMERGENT_LLM_KEY") or os.environ.get("OPENAI_API_KEY"):
+        allowed_list = ", ".join(sorted(VALID_NON_ADMIN_ROLES))
+        system_msg = (
+            "You are an expert persona classifier for Intermaven. "
+            f"Analyze the user's description and return ONLY a JSON array of matching roles from this exact set: [{allowed_list}]. "
+            'Each element must be {"role": "<id>", "reason": "<1-sentence explanation>", "confidence": <0.0-1.0>}. '
+            'NEVER return "admin" or "super_admin". Return [] if nothing matches.'
+        )
+        try:
+            from llm_fallback import run_llm_completion
+            raw_resp = await asyncio.wait_for(
+                run_llm_completion(
+                    prompt=f"Context: {payload.context}\nUser description:\n{combined}",
+                    system_message=system_msg,
+                    session_id=f"detect-personas-{current_user['_id'] if current_user else 'anon'}",
+                ),
+                timeout=8.0,
+            )
+            llm_suggestions = _parse_llm_persona_json(raw_resp)
+        except Exception:
+            llm_suggestions = []
+
+    fallback_suggestions = _keyword_detect_personas(combined)
+
+    by_role: dict[str, dict] = {}
+    for item in fallback_suggestions + llm_suggestions:
+        raw_role = str(item.get("role") or "").strip().lower()
+        norm = normalize_role(raw_role)
+        if not norm or norm == "admin" or norm not in VALID_NON_ADMIN_ROLES:
+            continue
+        conf = float(item.get("confidence") or 0.78)
+        conf = max(0.0, min(1.0, conf))
+        reason = str(item.get("reason") or f"Matches {norm} capabilities on Intermaven.").strip()
+        existing = by_role.get(norm)
+        if not existing or conf > existing["confidence"]:
+            by_role[norm] = {"role": norm, "reason": reason, "confidence": round(conf, 2)}
+
+    suggestions = sorted(by_role.values(), key=lambda x: x["confidence"], reverse=True)
+    detected_roles = [s["role"] for s in suggestions]
+
+    existing_raw = list(payload.current_roles or [])
+    if current_user:
+        existing_raw.extend(current_user.get("roles") or [current_user.get("role") or current_user.get("persona") or ""])
+    existing_set = {
+        normalize_role(str(r))
+        for r in existing_raw
+        if str(r).strip()
+    }
+    new_suggestions = [s for s in suggestions if s["role"] not in existing_set]
+
+    return {
+        "ok": True,
+        "detected_roles": detected_roles,
+        "suggestions": suggestions,
+        "new_suggestions": new_suggestions,
+    }

@@ -7,6 +7,7 @@ export const HELP_ARTICLES = [
     appId: 'distro',
     appTitle: 'Distribution Tracker',
     category: 'Distribution',
+    portal: 'music',
     readTime: '5 min read',
     title: 'How to Launch a Global Release with Distribution Tracker',
     summary: 'Submit tracks, auto-generate ISRC/UPC codes, inspect DDEX 3.8 manifests, and monitor 150+ DSPs in real time.',
@@ -48,6 +49,7 @@ export const HELP_ARTICLES = [
     appId: 'musicbio',
     appTitle: 'EPK & Music Bio Builder',
     category: 'Creator Tools',
+    portal: 'music',
     readTime: '4 min read',
     title: 'Building a Press-Ready EPK That Books Festivals & Sync',
     summary: 'Publish a live, shareable Electronic Press Kit with bio, press photos, streaming embeds, and booking contacts.',
@@ -162,6 +164,7 @@ export const HELP_ARTICLES = [
     appId: 'syncpitch',
     appTitle: 'Sync Pitch AI',
     category: 'Sync',
+    portal: 'music',
     readTime: '4 min read',
     title: 'One-Stop Sync Clearance & Licensing Workflows',
     summary: 'Match catalog tracks to film, TV, and ad briefs with clean master and publishing clearance metadata.',
@@ -214,16 +217,17 @@ export const HELP_ARTICLES = [
     appId: 'filemanager',
     appTitle: 'File Manager',
     category: 'Workspace',
+    portal: 'business',
     readTime: '3 min read',
-    title: 'Organizing Masters, Press Photos & Brand Assets in File Manager',
-    summary: 'Upload, organize in folders, and share audio masters, stems, and press kits across Intermaven & TuneMavens.',
-    content: `File Manager gives your team a centralized cloud vault for audio masters, cover art, press photos, and pitch decks.
+    title: 'Organizing Brand Assets, Pitch Decks & Media in File Manager',
+    summary: 'Upload, organize in folders, and share pitch decks, product catalogs, and brand kits across your workspace.',
+    content: `File Manager gives your team a centralized cloud vault for pitch decks, product catalogs, brand assets, and client deliverables.
 
-1. Create Folders: Group assets by release, client, or campaign.
-2. Instant Sharing: Copy secure links or attach files directly into your EPK and Distribution Tracker.`,
+1. Create Folders: Group assets by project, client, campaign, or retail branch.
+2. Instant Sharing: Copy secure links or attach files directly into Smart CRM campaigns and Pitch Deck AI.`,
     suggestedQuestions: [
       'What file formats are supported in File Manager?',
-      'How do I attach press photos to my EPK?',
+      'How do I share workspace folders with clients or team members?',
     ],
   },
   {

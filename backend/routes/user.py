@@ -4,7 +4,15 @@ from pydantic import BaseModel
 
 from config import db
 from schemas import UserUpdate, UserResponse, AppToggle
-from utils import get_current_user, serialize_user
+from utils import (
+    get_current_user,
+    serialize_user,
+    normalize_role,
+    deduplicate,
+    compute_is_admin,
+    VALID_CANONICAL_ROLES,
+    CREATIVE_PERSONAS,
+)
 
 router = APIRouter(prefix="/api/user")
 
@@ -43,15 +51,31 @@ class PersonaUpdate(BaseModel):
 
 @router.put("/persona", response_model=UserResponse)
 async def update_persona(data: PersonaUpdate, current_user: dict = Depends(get_current_user)):
-    creative_personas = {"creator", "label", "supervisor", "dj", "podcaster", "media-house", "consumer"}
-    inferred_portal = data.portal or ("music" if data.persona in creative_personas else "business")
+    raw_persona = (data.persona or "").strip().lower()
+    target_role = "admin" if raw_persona in ("admin", "super_admin") else normalize_role(raw_persona)
+    if target_role not in VALID_CANONICAL_ROLES:
+        raise HTTPException(status_code=400, detail=f"Invalid persona role '{data.persona}'")
+
+    is_admin = compute_is_admin(current_user)
+    raw_roles = list(current_user.get("roles") or [current_user.get("role") or current_user.get("persona") or "creator"])
+    allowed_roles = deduplicate([
+        "admin" if str(r).strip().lower() in ("admin", "super_admin") else normalize_role(str(r))
+        for r in raw_roles
+        if str(r).strip()
+    ])
+
+    if not is_admin:
+        if target_role == "admin":
+            raise HTTPException(status_code=403, detail="Only administrators can switch to the admin role.")
+        if target_role not in allowed_roles:
+            raise HTTPException(status_code=403, detail=f"You have not onboarded for the '{target_role}' role.")
+
+    inferred_portal = data.portal or ("music" if target_role in CREATIVE_PERSONAS else "business")
     update_fields = {
-        "persona": data.persona,
-        "role": data.persona,
+        "persona": target_role if target_role != "admin" else (current_user.get("persona") or "creator"),
+        "role": target_role,
         "portal": inferred_portal,
     }
-    if data.secondary_personas is not None:
-        update_fields["secondary_personas"] = data.secondary_personas
     db.users.update_one({"_id": current_user["_id"]}, {"$set": update_fields})
     updated_user = db.users.find_one({"_id": current_user["_id"]})
     return UserResponse(**serialize_user(updated_user))

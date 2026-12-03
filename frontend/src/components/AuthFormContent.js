@@ -49,6 +49,10 @@ function AuthFormContent({ onSuccess }) {
     persona: pendingPersona,
     portal: getPersonaMeta(pendingPersona).portal,
   });
+  const [selectedRoles, setSelectedRoles] = useState([pendingPersona]);
+  const [aiGoalText, setAiGoalText] = useState('');
+  const [aiDetectLoading, setAiDetectLoading] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState([]);
 
   useEffect(() => {
     setRegisterStep(1);
@@ -89,6 +93,7 @@ function AuthFormContent({ onSuccess }) {
     if (name === 'persona') {
       const meta = getPersonaMeta(value);
       setFormData({ ...formData, persona: value, portal: meta.portal });
+      setSelectedRoles((prev) => [value, ...prev.filter((r) => r !== value)]);
     } else {
       setFormData({ ...formData, [name]: value });
     }
@@ -228,6 +233,8 @@ function AuthFormContent({ onSuccess }) {
         ? await login(formData.email.trim(), formData.password)
         : await register({
             ...formData,
+            roles: selectedRoles.length > 0 ? selectedRoles : [formData.persona],
+            persona: selectedRoles[0] || formData.persona,
             email: formData.email.trim(),
             terms_accepted: acceptedTerms,
             privacy_accepted: acceptedTerms,
@@ -724,6 +731,84 @@ function AuthFormContent({ onSuccess }) {
                         ))}
                       </optgroup>
                     </select>
+                  </div>
+
+                  {/* AI Multi-Persona Detection Assistant */}
+                  <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(34,211,238,0.06)', border: '1px solid rgba(34,211,238,0.25)' }}>
+                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#22d3ee', marginBottom: '6px' }}>
+                      Do you wear multiple hats? (Optional AI Assist)
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="e.g. I DJ events and also run a record label..."
+                        value={aiGoalText}
+                        onChange={(e) => setAiGoalText(e.target.value)}
+                        style={{ fontSize: '12px', flex: 1 }}
+                      />
+                      <button
+                        type="button"
+                        disabled={aiDetectLoading || !aiGoalText.trim()}
+                        onClick={async () => {
+                          setAiDetectLoading(true);
+                          try {
+                            const res = await api.post('/api/ai/detect-personas', {
+                              text: aiGoalText.trim(),
+                              current_roles: selectedRoles,
+                              context: 'onboarding',
+                            });
+                            const sug = res.data?.suggestions || [];
+                            setAiSuggestions(sug);
+                            if (sug.length > 0) {
+                              setSelectedRoles((prev) => [...new Set([...prev, ...sug.map((s) => s.role)])]);
+                            }
+                          } catch (err) {
+                            console.error('AI persona detection failed:', err);
+                          } finally {
+                            setAiDetectLoading(false);
+                          }
+                        }}
+                        style={{
+                          padding: '6px 10px',
+                          borderRadius: '6px',
+                          border: 'none',
+                          background: '#06b6d4',
+                          color: '#fff',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: aiDetectLoading ? 'wait' : 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {aiDetectLoading ? '...' : 'Detect'}
+                      </button>
+                    </div>
+                    {aiSuggestions.length > 0 && (
+                      <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {aiSuggestions.map((s) => {
+                          const checked = selectedRoles.includes(s.role);
+                          return (
+                            <label key={s.role} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '11px', color: '#cbd5e1', cursor: 'pointer' }}>
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => {
+                                  setSelectedRoles((prev) =>
+                                    checked
+                                      ? prev.filter((r) => r !== s.role)
+                                      : [...prev, s.role]
+                                  );
+                                }}
+                              />
+                              <span>
+                                <strong>{getPersonaMeta(s.role).shortLabel}</strong>: {s.reason}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   <button

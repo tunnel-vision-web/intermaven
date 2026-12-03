@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta, timezone
 from typing import Optional, List
 
@@ -6,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from config import db
-from utils import get_admin_user, log_audit, serialize_user
+from utils import get_admin_user, get_current_user, log_audit, serialize_user
 
 router = APIRouter(tags=["admin"])
 
@@ -390,3 +391,19 @@ async def get_public_settings():
     settings = db.system_settings.find_one({"key": "global"}) or {}
     hero_overrides = settings.get("hero_content_overrides", {})
     return {"hero_content_overrides": hero_overrides}
+
+
+@router.post("/api/admin/become-admin")
+async def sandbox_become_admin(current_user: dict = Depends(get_current_user)):
+    """Dev/sandbox helper to elevate the current user to admin — strictly disabled in production."""
+    if os.getenv("DEV_SANDBOX_MODE", "").lower() not in ("1", "true", "yes"):
+        raise HTTPException(status_code=403, detail="Sandbox admin elevation is disabled.")
+    existing_roles = list(current_user.get("roles") or [current_user.get("role", "creator")])
+    if "admin" not in existing_roles:
+        existing_roles.append("admin")
+    db.users.update_one(
+        {"_id": current_user["_id"]},
+        {"$set": {"is_admin": True, "admin_role": "admin", "role": "admin", "roles": existing_roles}},
+    )
+    updated = db.users.find_one({"_id": current_user["_id"]}) or current_user
+    return {"ok": True, "user": serialize_user(updated)}

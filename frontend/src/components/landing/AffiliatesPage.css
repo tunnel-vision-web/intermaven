@@ -4,6 +4,160 @@
   padding-bottom: 90px;
 }
 
+/* ================= TuneMavens Hero Carousel Sync (Slide in from Right + Fade + Side Arrows) ================= */
+.affiliates-landing-page .hw .ht {
+  font-size: clamp(27px, 3.3vw, 45px);
+  font-weight: 800;
+  line-height: 1.15;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 1;
+  transform: none;
+  font-family: 'Sansation', sans-serif;
+}
+
+.affiliates-landing-page .hw .he {
+  opacity: 0;
+  transform: translateX(120px);
+  transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0s, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0s;
+}
+
+.affiliates-landing-page .hw .ht-line {
+  display: block;
+  opacity: 0;
+  transform: translateX(120px);
+  will-change: opacity, transform;
+}
+
+.affiliates-landing-page .hw .ht-line-1 {
+  transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s;
+}
+
+.affiliates-landing-page .hw .ht-line-2 {
+  font-style: italic;
+  transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.6s, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.6s;
+}
+
+.affiliates-landing-page .hw .hp {
+  max-width: 700px;
+  color: rgba(255, 255, 255, 0.84);
+  margin: 0 auto 36px;
+  font-size: 17px;
+  line-height: 1.7;
+  font-style: normal;
+  opacity: 0;
+  transform: translateX(120px);
+  transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.8s, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.8s;
+}
+
+.affiliates-landing-page .hw .hb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: center;
+  margin-bottom: 24px;
+  opacity: 0;
+  transform: translateX(120px);
+  transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1) 1.2s, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1) 1.2s;
+}
+
+.affiliates-landing-page .hw .sui-arrows {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translateY(-50%) translateX(-50%) translateX(120px);
+  z-index: 4;
+  width: 100%;
+  max-width: min(1280px, 100% - 32px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1) 1.4s, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1) 1.4s;
+}
+
+.affiliates-landing-page .hw .slide-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(6, 8, 19, 0.5);
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+  font-size: 22px;
+  transition: all 0.2s ease;
+}
+
+.affiliates-landing-page .hw .slide-nav:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: #22d3ee;
+  color: #22d3ee;
+}
+
+.affiliates-landing-page .hw .sui-bottom {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%) translateX(120px);
+  z-index: 4;
+  width: 100%;
+  max-width: min(1280px, 100% - 48px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  opacity: 0;
+  transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1) 1.4s, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1) 1.4s;
+}
+
+.affiliates-landing-page .hw .hbadge.in,
+.affiliates-landing-page .hw .ht-line-1.in,
+.affiliates-landing-page .hw .ht-line-2.in,
+.affiliates-landing-page .hw .hp.in,
+.affiliates-landing-page .hw .hb.in {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.affiliates-landing-page .hw .sui-arrows.in {
+  opacity: 1;
+  transform: translateY(-50%) translateX(-50%) translateX(0);
+}
+
+.affiliates-landing-page .hw .sui-bottom.in {
+  opacity: 1;
+  transform: translateX(-50%) translateX(0);
+}
+
+.affiliates-landing-page .hw .hbadge.out,
+.affiliates-landing-page .hw .ht-line-1.out,
+.affiliates-landing-page .hw .ht-line-2.out,
+.affiliates-landing-page .hw .hp.out,
+.affiliates-landing-page .hw .hb.out {
+  opacity: 0;
+  transform: translateX(120px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.affiliates-landing-page .hw .sui-arrows.out {
+  opacity: 0;
+  transform: translateY(-50%) translateX(-50%) translateX(120px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.affiliates-landing-page .hw .sui-bottom.out {
+  opacity: 0;
+  transform: translateX(-50%) translateX(120px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
 .affiliates-container {
   max-width: 1280px;
   margin: 0 auto;

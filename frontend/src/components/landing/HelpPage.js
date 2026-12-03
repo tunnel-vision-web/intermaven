@@ -226,25 +226,128 @@ const HelpPage = () => {
 
   // Static articles configuration
   const categories = [
-    { title: "AI Tools", desc: "Brand Kit, Social Content, Image Generation", icon: "🤖", slug: "ai-tools" },
-    { title: "Smart CRM", desc: "Campaigns, Contacts, Automation, WhatsApp", icon: "📊", slug: "smart-crm" },
-    { title: "EPK Builder", desc: "Create, Customize, Publish, Analytics", icon: "🎤", slug: "epk-builder" },
-    { title: "File Management", desc: "Upload, Organize, Share, Permissions", icon: "📁", slug: "file-management" },
-    { title: "Music Portal", desc: "Releases, Distribution, Analytics, Payouts", icon: "🎵", slug: "music-portal" },
-    { title: "Billing & Plans", desc: "Subscriptions, Upgrades, Invoices, Limits", icon: "💳", slug: "billing-plans" },
+    { title: "AI Tools", desc: "Brand Kit, Pitch Decks, Social AI, Maven AI", icon: "🤖", slug: "ai-tools" },
+    { title: "Smart CRM", desc: "Email Reachout, WhatsApp, Leads, Attribution", icon: "📊", slug: "smart-crm" },
+    { title: "POS & Operations", desc: "POS Checkout, Inventory, Hosting & Domains", icon: "🏪", slug: "pos-operations" },
+    { title: "File Management", desc: "Upload, Organize, Share, Team Folders", icon: "📁", slug: "file-management" },
+    { title: "Billing & Plans", desc: "Beta Credits, M-Pesa, Cards, Subscriptions", icon: "💳", slug: "billing-plans" },
+    { title: "Music Portal", desc: "TuneMavens, Releases, EPKs, Sync Licensing", icon: "🎵", slug: "music-portal" },
   ];
 
   const helpArticles = [
-    { slug: "how-to-create-brand-kit", title: "Step-by-Step: Creating Your First Brand Kit", category: "AI Tools", readTime: "6 min" },
-    { slug: "music-bio-best-practices", title: "Writing Compelling Music Bios: Tips from the Pros", category: "AI Tools", readTime: "8 min" },
-    { slug: "social-ai-content-calendar", title: "Building a Content Calendar with Social AI", category: "AI Tools", readTime: "7 min" },
-    { slug: "sync-licensing-masterclass", title: "Sync Licensing Masterclass: Getting Your Music in Film & TV", category: "AI Tools", readTime: "12 min" },
-    { slug: "smart-crm-whatsapp-automation", title: "Smart CRM Campaigns: How to Automate WhatsApp Follow-ups", category: "Smart CRM", readTime: "8 min" },
-    { slug: "epk-builder-101-professional-kits", title: "EPK Builder 101: Create Professional Electronic Press Kits in Minutes", category: "EPK Builder", readTime: "5 min" },
-    { slug: "file-management-best-practices", title: "File Management Best Practices in Intermaven", category: "File Management", readTime: "4 min" },
-    { slug: "tunemavens-new-tools", title: "tunemavens.com: New Tools for DJs, Labels & Producers", category: "Music Portal", readTime: "7 min" },
-    { slug: "understanding-credits-system", title: "Understanding the Credit System: A Complete Guide", category: "Billing & Plans", readTime: "5 min" },
-    { slug: "mobile-payments-mpesa-guide", title: "M-Pesa Payments: Complete Setup Guide", category: "Billing & Plans", readTime: "4 min" }
+    {
+      slug: "how-to-create-brand-kit",
+      title: "Step-by-Step: Creating Your First Brand Kit",
+      description: "Build a 6-dimension brand name scorecard, taglines, tone of voice, and live hex palette for your startup, retail shop, or agency clients.",
+      category: "AI Tools",
+      readTime: "6 min"
+    },
+    {
+      slug: "social-ai-content-calendar",
+      title: "Building a Content Calendar with Social AI",
+      description: "Generate multi-platform campaigns, brand artwork, and scheduled posts for SMEs, retail promotions, and corporate launches.",
+      category: "AI Tools",
+      readTime: "7 min"
+    },
+    {
+      slug: "pitch-deck-guide",
+      title: "Crafting a Winning Pitch Deck with Pitch Deck AI",
+      description: "Turn your business model, traction metrics, and funding ask into an investor-ready deck for VCs and corporate sponsors.",
+      category: "AI Tools",
+      readTime: "5 min"
+    },
+    {
+      slug: "introducing-ayo-ai-assistant",
+      title: "Meet Maven AI: Your Business & Growth Copilot",
+      description: "Use Maven AI across Intermaven to draft outreach, refine brand positioning, and speed up daily operations.",
+      category: "AI Tools",
+      readTime: "5 min"
+    },
+    {
+      slug: "smart-crm-whatsapp-automation",
+      title: "Smart CRM Campaigns: How to Automate Email & WhatsApp Follow-ups",
+      description: "Segment leads, launch 5-step email reachouts, and trigger instant WhatsApp follow-ups to convert prospects faster.",
+      category: "Smart CRM",
+      readTime: "8 min"
+    },
+    {
+      slug: "smart-crm-reachout",
+      title: "Smart CRM & 5-Step Email Reachout Wizard",
+      description: "Import email-only target groups, tailor outreach to business personas, and track 90-day funnel attribution.",
+      category: "Smart CRM",
+      readTime: "6 min"
+    },
+    {
+      slug: "pos-quick-start",
+      title: "Getting Started with Intermaven POS & Inventory",
+      description: "Configure SKUs, process M-Pesa and card checkouts, and sync customer receipts directly into Smart CRM.",
+      category: "POS & Operations",
+      readTime: "4 min"
+    },
+    {
+      slug: "hosting-manager-guide",
+      title: "Managing Domains, SSL & Deployments in Hosting Manager",
+      description: "Connect custom business domains, monitor SSL certificates, and track uptime for your web properties.",
+      category: "POS & Operations",
+      readTime: "3 min"
+    },
+    {
+      slug: "file-management-best-practices",
+      title: "File Management Best Practices in Intermaven",
+      description: "Organize pitch decks, product catalogs, client deliverables, and brand kits in secure shared workspace folders.",
+      category: "File Management",
+      readTime: "4 min"
+    },
+    {
+      slug: "understanding-credits-system",
+      title: "Understanding the Credit System: A Complete Guide",
+      description: "Learn how your 150 Free Beta Credits power AI tools, CRM campaigns, and team workflows with zero risk.",
+      category: "Billing & Plans",
+      readTime: "5 min"
+    },
+    {
+      slug: "mobile-payments-mpesa-guide",
+      title: "M-Pesa Payments: Complete Setup Guide",
+      description: "Link M-Pesa mobile money or Visa/Mastercard in Billing for seamless East Africa and US payments.",
+      category: "Billing & Plans",
+      readTime: "4 min"
+    },
+    // Music Portal articles (only displayed when Music Portal tab is selected)
+    {
+      slug: "music-bio-best-practices",
+      title: "Writing Compelling Music Bios: Tips from the Pros",
+      description: "Craft press-ready artist and producer bios that capture your sound, story, and career milestones.",
+      category: "Music Portal",
+      readTime: "8 min"
+    },
+    {
+      slug: "epk-builder-101-professional-kits",
+      title: "EPK Builder 101: Create Professional Electronic Press Kits in Minutes",
+      description: "Publish a shareable Electronic Press Kit with press photos, streaming embeds, and booking contacts.",
+      category: "Music Portal",
+      readTime: "5 min"
+    },
+    {
+      slug: "sync-licensing-masterclass",
+      title: "Sync Licensing Masterclass: Getting Your Music in Film & TV",
+      description: "Prepare one-stop master and publishing clearances and pitch catalog tracks to music supervisors.",
+      category: "Music Portal",
+      readTime: "12 min"
+    },
+    {
+      slug: "distribution-tracker-guide",
+      title: "How to Launch a Global Release with Distribution Tracker",
+      description: "Submit tracks, auto-generate ISRC/UPC codes, inspect DDEX manifests, and monitor 150+ DSPs in real time.",
+      category: "Music Portal",
+      readTime: "5 min"
+    },
+    {
+      slug: "tunemavens-new-tools",
+      title: "tunemavens.com: New Tools for DJs, Labels & Producers",
+      description: "Explore TuneMavens workflows for catalog distribution, DJ pools, split sheets, and direct payouts.",
+      category: "Music Portal",
+      readTime: "7 min"
+    }
   ];
 
   const selectKbSection = (slug) => {
@@ -309,9 +412,9 @@ const HelpPage = () => {
         <div>
           <div className="help-header" style={{ marginBottom: '28px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
             <p style={{ color: '#94a3b8', fontSize: '15px', maxWidth: '620px', margin: 0 }}>
-              Find answers, guides, and support for all Intermaven & TuneMavens features. Use Get Help or Ask Maven AI anytime.
+              Guides and playbooks for Founders, Merchants, Agencies, Brands &amp; Investors — plus Music Portal docs. Use Get Help or Ask Maven AI anytime.
             </p>
-            <AppHelpAiControls appId={highlightedArticle?.appId || 'overview'} persona={user?.persona || 'creator'} />
+            <AppHelpAiControls appId={highlightedArticle?.appId || 'overview'} persona={user?.persona || 'founder'} />
           </div>
 
           {highlightedArticle && (
@@ -379,7 +482,7 @@ const HelpPage = () => {
             })}
           </div>
 
-          {/* Ecosystem App Guides (visible on All or Ecosystem Guides tab) */}
+          {/* Ecosystem App Guides (visible on All or Ecosystem Guides tab; business-focused unless Music Portal is selected) */}
           {(activeKbSection === 'all' || activeKbSection === 'ecosystem') && (
             <div style={{ marginBottom: '36px' }}>
               <h3 style={{ fontSize: '17px', fontWeight: 700, marginBottom: '16px', color: '#f0f0f5', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -387,36 +490,51 @@ const HelpPage = () => {
                 <span>Ecosystem App Guides</span>
               </h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '16px' }}>
-                {HELP_ARTICLES.map((art) => (
-                  <Link
+                {HELP_ARTICLES.filter((art) => art.portal !== 'music').map((art) => (
+                  <div
                     key={art.slug}
-                    to={`/help?article=${art.slug}`}
                     style={{
-                      textDecoration: 'none',
                       background: selectedArticleSlug === art.slug ? 'rgba(34,211,238,0.12)' : '#0f172a',
                       border: selectedArticleSlug === art.slug ? '1px solid #22d3ee' : '1px solid #1e2937',
                       borderRadius: '8px',
                       padding: '18px',
-                      minHeight: '116px',
+                      minHeight: '148px',
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
-                      gap: '10px',
+                      gap: '12px',
                       transition: 'border-color 0.2s, background-color 0.2s'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-                      <FlatIcon name={art.appId} size={30} />
-                      <div>
-                        <div style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{art.category}</div>
-                        <div style={{ fontSize: '14px', fontWeight: 700, color: '#f8fafc', marginTop: '4px', lineHeight: 1.4 }}>{art.title}</div>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                        <FlatIcon name={art.appId} size={30} />
+                        <div>
+                          <div style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{art.category}</div>
+                          <Link
+                            to={`/help/article/${art.slug}`}
+                            style={{ textDecoration: 'none', fontSize: '14px', fontWeight: 700, color: '#f8fafc', marginTop: '4px', lineHeight: 1.4, display: 'block' }}
+                          >
+                            {art.title}
+                          </Link>
+                        </div>
                       </div>
+                      {art.summary && (
+                        <p style={{ color: '#94a3b8', fontSize: '13px', lineHeight: 1.5, margin: '10px 0 0' }}>
+                          {art.summary}
+                        </p>
+                      )}
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#64748b' }}>
-                      <span>Ecosystem Guide</span>
-                      <span>{art.readTime || '5 min'} read</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: '#64748b', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                      <span>{art.readTime || '5 min read'}</span>
+                      <Link
+                        to={`/help/article/${art.slug}`}
+                        style={{ color: '#10b981', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                      >
+                        Read full article →
+                      </Link>
                     </div>
-                  </Link>
+                  </div>
                 ))}
               </div>
             </div>
@@ -473,7 +591,11 @@ const HelpPage = () => {
 
             <div className="help-articles-sections" style={{ display: 'grid', gap: '32px', marginBottom: '48px' }}>
               {categories
-                .filter((cat) => activeKbSection === 'all' || activeKbSection === cat.slug)
+                .filter((cat) =>
+                  activeKbSection === 'all'
+                    ? cat.slug !== 'music-portal'
+                    : activeKbSection === cat.slug
+                )
                 .map((cat, idx) => {
                   const articlesInCat = helpArticles.filter((a) => a.category === cat.title);
                   return (
@@ -493,20 +615,19 @@ const HelpPage = () => {
                           }}
                         >
                           {articlesInCat.map((art, aIdx) => (
-                            <Link
+                            <div
                               key={aIdx}
-                              to={`/help/article/${art.slug}`}
                               style={{
                                 background: '#0f172a',
                                 border: '1px solid #1e2937',
                                 borderRadius: '8px',
                                 padding: '18px',
-                                minHeight: '116px',
-                                textDecoration: 'none',
+                                minHeight: '148px',
                                 color: 'inherit',
                                 display: 'flex',
                                 flexDirection: 'column',
                                 justifyContent: 'space-between',
+                                gap: '12px',
                                 transition: 'border-color 0.2s, background-color 0.2s'
                               }}
                               onMouseEnter={(e) => {
@@ -518,14 +639,29 @@ const HelpPage = () => {
                                 e.currentTarget.style.backgroundColor = '#0f172a';
                               }}
                             >
-                              <div style={{ fontWeight: 600, fontSize: '14px', color: '#e2e8f0', marginBottom: '10px', lineHeight: '1.45' }}>
-                                {art.title}
+                              <div>
+                                <Link
+                                  to={`/help/article/${art.slug}`}
+                                  style={{ textDecoration: 'none', fontWeight: 700, fontSize: '14px', color: '#e2e8f0', lineHeight: '1.45', display: 'block' }}
+                                >
+                                  {art.title}
+                                </Link>
+                                {art.description && (
+                                  <p style={{ color: '#94a3b8', fontSize: '13px', lineHeight: 1.5, margin: '8px 0 0' }}>
+                                    {art.description}
+                                  </p>
+                                )}
                               </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#64748b' }}>
-                                <span>{cat.title}</span>
-                                <span>{art.readTime} read</span>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: '#64748b', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                                <span>{cat.title} · {art.readTime} read</span>
+                                <Link
+                                  to={`/help/article/${art.slug}`}
+                                  style={{ color: '#10b981', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                                >
+                                  Read full article →
+                                </Link>
                               </div>
-                            </Link>
+                            </div>
                           ))}
                         </div>
                       )}

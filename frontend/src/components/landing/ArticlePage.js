@@ -6,6 +6,8 @@ import Navbar from './Navbar';
 import Footer from './Footer';
 import PageHeader from './PageHeader';
 import { useRegion } from '../../RegionContext';
+import { getHelpArticleBySlug } from '../../data/helpArticles';
+import CommentsSection from './CommentsSection';
 import '../../styles/landing.css';
 
 // Full article content registry
@@ -955,7 +957,26 @@ function ArticlePage() {
   const region = useRegion();
   const { slug } = useParams();
   const location = useLocation();
-  const staticArticle = ARTICLES[slug];
+  const rawStatic = ARTICLES[slug];
+  const helpGuide = !rawStatic ? getHelpArticleBySlug(slug) : null;
+  const staticArticle = rawStatic || (helpGuide ? {
+    title: helpGuide.title,
+    category: helpGuide.category,
+    author: 'Intermaven Team',
+    authorRole: 'Product Guide',
+    date: 'Beta Launch Guide',
+    readTime: helpGuide.readTime || '4 min read',
+    views: 184,
+    likes: 24,
+    content: [
+      helpGuide.summary,
+      '## Overview',
+      helpGuide.content,
+      ...(Array.isArray(helpGuide.suggestedQuestions) && helpGuide.suggestedQuestions.length > 0
+        ? ['## Common Questions', ...helpGuide.suggestedQuestions.map((q) => `- ${q}`)]
+        : [])
+    ].join('\n\n'),
+  } : null);
 
   const isForum = location.pathname.startsWith('/forum');
   const backPath = isForum ? '/forum' : '/help';
@@ -1158,53 +1179,8 @@ function ArticlePage() {
             </footer>
           </article>
 
-          {/* Comments Section for Forum Articles */}
-          {isForum && (
-            <div style={{ background: '#0f1117', border: '1px solid #1e2937', borderRadius: '3px', padding: '32px', marginBottom: '32px' }}>
-              <h3 style={{ fontSize: '18px', fontWeight: 700, color: '#fff', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <MessageSquare size={20} color="#10b981" />
-                <span>Comments ({comments.length})</span>
-              </h3>
-              
-              <div style={{ display: 'grid', gap: '16px', marginBottom: '28px' }}>
-                {comments.map((c, i) => (
-                  <div key={i} style={{ background: '#08090d', border: '1px solid #1e2937', borderRadius: '3px', padding: '16px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px', color: '#64748b' }}>
-                      <span style={{ fontWeight: 600, color: '#e2e8f0' }}>{c.author}</span>
-                      <span>{c.date}</span>
-                    </div>
-                    <p style={{ color: '#cbd5e1', fontSize: '14px', margin: 0, lineHeight: 1.5 }}>{c.text}</p>
-                  </div>
-                ))}
-              </div>
-
-              <form onSubmit={handleAddComment} style={{ borderTop: '1px solid #1e2937', paddingTop: '20px' }}>
-                <h4 style={{ fontSize: '14px', fontWeight: 600, color: '#e2e8f0', marginBottom: '10px' }}>Join the discussion</h4>
-                <textarea 
-                  value={commentText}
-                  onChange={e => setCommentText(e.target.value)}
-                  placeholder="Write a comment..."
-                  style={{
-                    width: '100%', minHeight: '80px', background: '#08090d', border: '1px solid #1e2937',
-                    borderRadius: '3px', padding: '12px', color: '#fff', fontSize: '14px', resize: 'vertical',
-                    outline: 'none', marginBottom: '12px'
-                  }}
-                />
-                <button 
-                  type="submit" 
-                  disabled={!commentText.trim()}
-                  style={{
-                    background: commentText.trim() ? '#10b981' : '#334155',
-                    color: commentText.trim() ? '#0f172a' : '#64748b',
-                    border: 'none', padding: '10px 20px', borderRadius: '3px',
-                    fontWeight: 600, cursor: commentText.trim() ? 'pointer' : 'not-allowed', transition: '0.15s'
-                  }}
-                >
-                  Post Comment
-                </button>
-              </form>
-            </div>
-          )}
+          {/* Comments Section for Articles (Registered Users) */}
+          <CommentsSection targetType="article" slug={slug} />
 
           <div className="article-related" style={{ marginTop: '48px' }}>
             <h3 style={{ fontSize: '18px', fontWeight: 700, color: '#fff', marginBottom: '20px' }}>Related Articles</h3>

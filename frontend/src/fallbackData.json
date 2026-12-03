@@ -1999,25 +1999,40 @@
       "credits": "150 free credits",
       "billing": "",
       "popular": false,
-      "cta": "Start free — no card needed",
+      "cta": "Start free - no card needed",
       "features": [
         "All AI tools (limited runs)",
-        "Social AI — 2 accounts",
+        "Social AI - 2 accounts",
         "Copy & download results",
         "Credits valid for 90 days"
+      ]
+    },
+    {
+      "id": "starter",
+      "name": "Starter pack",
+      "kes": 250,
+      "credits": "300 credits - ~20 full runs",
+      "billing": "one-time",
+      "popular": false,
+      "cta": "Buy now ->",
+      "features": [
+        "Everything in Free",
+        "Social AI - 4 accounts",
+        "Save & organise outputs",
+        "Credits never expire"
       ]
     },
     {
       "id": "creator",
       "name": "Creator pack",
       "kes": 500,
-      "credits": "600 credits • ~40 full runs",
+      "credits": "600 credits - ~40 full runs",
       "billing": "one-time",
       "popular": true,
-      "cta": "Buy now →",
+      "cta": "Buy now ->",
       "features": [
-        "Everything in Free",
-        "Social AI — 6 accounts",
+        "Everything in Starter",
+        "Social AI - 6 accounts",
         "Priority AI generation speed",
         "Save & organise outputs",
         "Credits never expire"
@@ -2026,17 +2041,34 @@
     {
       "id": "pro",
       "name": "Pro bundle",
-      "kes": 1500,
-      "credits": "2,500 credits • ~165 full runs",
+      "kes": 1000,
+      "credits": "1,500 credits - ~100 full runs",
       "billing": "one-time",
       "popular": false,
-      "cta": "Buy now →",
+      "cta": "Buy now ->",
       "features": [
         "Everything in Creator",
         "Unlimited Social AI accounts",
         "White-label output",
         "API access (beta)",
         "Priority WhatsApp support",
+        "Credits never expire"
+      ]
+    },
+    {
+      "id": "enterprise",
+      "name": "Enterprise Team",
+      "kes": 5000,
+      "credits": "10,000+ credits - Team seats",
+      "billing": "starting at",
+      "popular": false,
+      "cta": "Get Enterprise ->",
+      "features": [
+        "Everything in Pro",
+        "Multi-user team seats & roles",
+        "Shared team credit wallet",
+        "Dedicated account & WhatsApp support",
+        "Custom API & SSO integration",
         "Credits never expire"
       ]
     }
