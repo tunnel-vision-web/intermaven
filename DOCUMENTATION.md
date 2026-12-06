@@ -1460,3 +1460,16 @@ Mother-CMS is positioned as a **product differentiator** in addition to internal
   - `POST /api/auth/register` accepts `roles: list[str]`, strips `"admin"`, normalizes entries, and sets `role = roles[0]`.
   - `POST /api/auth/onboard-roles` appends user-confirmed non-admin roles (403 for `"admin"`) and optionally activates a newly onboarded role.
   - Frontend `Dashboard.js` hides the Role Switcher for single-role users, filters options to `user.roles` for multi-role non-admins, and provides an **Add Persona** AI dropdown (`Add Another Persona (AI)`). Verified with `backend/tests/test_role_security_and_ai_personas.py` (7/7 passing) and `npm run build`.
+
+## 15.8 December 6, 2026 Intermaven-Only Personas & Maven AI "Guide Me" Onboarding
+- **Intermaven Business Personas System-Wide (`personasCatalog.js`, `AuthFormContent.js`, `Dashboard.js`, `CRMPanel.js`, `BrandKitAI.js`, `SocialAI.js`, `AppHelpAiControls.js`):**
+  - Exported `INTERMAVEN_PERSONAS` (`portal === 'business'`: `founder`, `merchant`, `agency`, `corporate`, `investor`, `affiliate`) in `personasCatalog.js` and removed TuneMavens creative personas (`creator`, `podcaster`, `label`, `dj`, `supervisor`, `media-house`, `consumer`) from the Start Free modal, CRM persona segments, and admin role switcher.
+  - Switched system-wide default persona and portal fallbacks from `'creator'` / `'music'` to `'founder'` / `'business'` across frontend components and backend (`backend/schemas.py`, `backend/routes/auth.py`).
+  - Preserved backend SSO role compatibility so TuneMavens SSO users logging in with creative roles continue to resolve cleanly.
+- **Backend Persona & AI Detection Scoping (`backend/routes/personas.py`, `backend/routes/ai.py`):**
+  - `GET /api/personas` defaults to `side="business"` (with `include_creative=true` or `side=creative` available when explicitly requested).
+  - `POST /api/ai/detect-personas` defaults to `scope="intermaven"` (`INTERMAVEN_BUSINESS_ROLES`: `founder`, `merchant`, `agency`, `corporate`, `investor`, `affiliate`), excluding TuneMavens creative personas and `admin`.
+- **Start Free "Guide me" Maven AI Option (`AuthFormContent.js`):**
+  - Added `✨ Guide me — Let Maven AI recommend my persona` (`value="guide_me"`) to the Start Free persona `<select>`.
+  - Selecting **Guide me** activates the Maven AI Guide panel, where users describe their business or goals and click **Ask Maven** (`POST /api/ai/detect-personas` with `context: 'guided_onboarding'`) to receive tailored Intermaven persona recommendations; `'guide_me'` is filtered out on submit with `'founder'` fallback.
+  - Verified with `backend/tests/test_role_security_and_ai_personas.py` (7/7 passing) and `npm run build`.

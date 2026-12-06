@@ -255,10 +255,12 @@ PERSONAS_BY_KEY = {p["key"]: p for p in PERSONAS}
 
 
 @router.get("")
-async def list_personas(side: str | None = None):
+async def list_personas(side: str | None = "business", include_creative: bool = False):
+    if include_creative:
+        return {"personas": PERSONAS}
     if side:
         return {"personas": [p for p in PERSONAS if p["side"] == side]}
-    return {"personas": PERSONAS}
+    return {"personas": [p for p in PERSONAS if p["side"] == "business"]}
 
 
 @router.get("/{persona_key}")

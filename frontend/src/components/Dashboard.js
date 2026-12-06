@@ -35,7 +35,7 @@ import StrategyPanel from './wizard/StrategyPanel';
 import RequiredChannelsCard from './wizard/RequiredChannelsCard';
 import FlatIcon from './FlatIcon';
 import AppHelpAiControls from './AppHelpAiControls';
-import { PERSONAS, getPersonaMeta, normalizeClientRole, getDefaultTabForRole } from '../data/personasCatalog';
+import { PERSONAS, INTERMAVEN_PERSONAS, getPersonaMeta, normalizeClientRole, getDefaultTabForRole } from '../data/personasCatalog';
 
 const APPS = {
   brandkit: { id: 'brandkit', name: 'Brand Kit AI', color: '#10b981', icon: Palette, portals: ['business'] },
@@ -106,13 +106,13 @@ function Dashboard({ initialPanel = 'overview' }) {
   const onboardedRoles = useMemo(() => {
     const raw = Array.isArray(user?.roles) && user.roles.length > 0
       ? user.roles
-      : [user?.role || user?.persona || 'creator'];
+      : [user?.role || user?.persona || 'founder'];
     return [...new Set(raw.map(normalizeClientRole).filter(Boolean))];
   }, [user?.roles, user?.role, user?.persona]);
 
   // 3. Visible switcher options
   const visibleSwitchRoles = useMemo(() => {
-    if (isAdminUser) return PERSONAS;
+    if (isAdminUser) return INTERMAVEN_PERSONAS;
     return PERSONAS.filter((r) => r.key !== 'admin' && onboardedRoles.includes(r.key));
   }, [isAdminUser, onboardedRoles]);
 
@@ -155,7 +155,7 @@ function Dashboard({ initialPanel = 'overview' }) {
   const handleDetectPostOnboardingPersonas = async () => {
     const queryText = (personaDetectText || user?.bio || user?.brand_name || '').trim();
     if (!queryText) {
-      setPersonaDetectMsg('Describe what else you do (e.g., DJ, record label, affiliate).');
+      setPersonaDetectMsg('Describe what else you do (e.g., agency, merchant, investor, affiliate).');
       return;
     }
     setPersonaDetectLoading(true);
@@ -652,7 +652,7 @@ function Dashboard({ initialPanel = 'overview' }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.04)', border: '1px solid #334155', borderRadius: '8px', padding: '4px 8px' }}>
               <FlatIcon name={getPersonaMeta(user?.role || user?.persona).icon} size={20} color={getPersonaMeta(user?.role || user?.persona).accent} />
               <select
-                value={user?.role || user?.persona || 'creator'}
+                value={user?.role || user?.persona || 'founder'}
                 onChange={(e) => handleSwitchRole(e.target.value)}
                 aria-label="Active Persona"
                 data-testid="dashboard-persona-select"
@@ -680,7 +680,7 @@ function Dashboard({ initialPanel = 'overview' }) {
           )}
 
           {/* Get Help & Ask AI */}
-          <AppHelpAiControls appId={activePanel} persona={user?.persona || 'creator'} compact />
+          <AppHelpAiControls appId={activePanel} persona={user?.persona || 'founder'} compact />
 
           {/* Account Type Badge */}
           <div style={{ 
@@ -956,7 +956,7 @@ function Dashboard({ initialPanel = 'overview' }) {
                     rows={2}
                     value={personaDetectText}
                     onChange={(e) => setPersonaDetectText(e.target.value)}
-                    placeholder="Describe what else you do (e.g., I also DJ club nights and run an affiliate link)..."
+                    placeholder="Describe what else you do (e.g., I run an agency and also promote affiliate links)..."
                     style={{
                       width: '100%',
                       background: '#1e293b',

@@ -502,6 +502,10 @@ class DetectPersonasRequest(BaseModel):
     biography: str = ""
     current_roles: List[str] = []
     context: str = "onboarding"  # "onboarding" | "post_onboarding"
+    scope: str = "intermaven"  # "intermaven" | "all"
+
+
+INTERMAVEN_BUSINESS_ROLES = {"founder", "merchant", "agency", "corporate", "investor", "affiliate"}
 
 
 _PERSONA_KEYWORDS: list[tuple[str, list[str], str]] = [
@@ -521,10 +525,12 @@ _PERSONA_KEYWORDS: list[tuple[str, list[str], str]] = [
 ]
 
 
-def _keyword_detect_personas(combined_text: str) -> list[dict]:
+def _keyword_detect_personas(combined_text: str, allowed_roles: set[str] | None = None) -> list[dict]:
     lowered = combined_text.lower()
     matches: list[dict] = []
     for role_id, keywords, reason in _PERSONA_KEYWORDS:
+        if allowed_roles is not None and role_id not in allowed_roles:
+            continue
         hits = sum(1 for kw in keywords if re.search(rf"\b{re.escape(kw)}\b", lowered))
         if hits > 0:
             confidence = min(0.95, 0.72 + 0.08 * (hits - 1))
@@ -561,9 +567,11 @@ async def detect_personas(
     if not combined:
         return {"ok": True, "detected_roles": [], "suggestions": [], "new_suggestions": []}
 
+    target_roles = VALID_NON_ADMIN_ROLES if payload.scope == "all" else INTERMAVEN_BUSINESS_ROLES
+
     llm_suggestions: list[dict] = []
     if os.environ.get("EMERGENT_LLM_KEY") or os.environ.get("OPENAI_API_KEY"):
-        allowed_list = ", ".join(sorted(VALID_NON_ADMIN_ROLES))
+        allowed_list = ", ".join(sorted(target_roles))
         system_msg = (
             "You are an expert persona classifier for Intermaven. "
             f"Analyze the user's description and return ONLY a JSON array of matching roles from this exact set: [{allowed_list}]. "
@@ -584,13 +592,13 @@ async def detect_personas(
         except Exception:
             llm_suggestions = []
 
-    fallback_suggestions = _keyword_detect_personas(combined)
+    fallback_suggestions = _keyword_detect_personas(combined, allowed_roles=target_roles)
 
     by_role: dict[str, dict] = {}
     for item in fallback_suggestions + llm_suggestions:
         raw_role = str(item.get("role") or "").strip().lower()
         norm = normalize_role(raw_role)
-        if not norm or norm == "admin" or norm not in VALID_NON_ADMIN_ROLES:
+        if not norm or norm == "admin" or norm not in target_roles:
             continue
         conf = float(item.get("confidence") or 0.78)
         conf = max(0.0, min(1.0, conf))

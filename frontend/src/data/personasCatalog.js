@@ -346,6 +346,9 @@ export const PERSONAS_BY_KEY = PERSONAS.reduce((acc, p) => {
   return acc;
 }, {});
 
+// Intermaven-core Business & Enterprise personas (excludes TuneMavens-only creative personas)
+export const INTERMAVEN_PERSONAS = PERSONAS.filter((p) => p.portal === 'business');
+
 export function getPersonaMeta(key) {
   if (key === 'admin') {
     return {

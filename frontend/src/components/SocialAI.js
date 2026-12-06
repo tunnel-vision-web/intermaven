@@ -316,7 +316,7 @@ export default function SocialAI(props) {
         title: topic || `${platformId} campaign`,
         caption: content.slice(0, 600),
         scheduled_for: tomorrow,
-        persona: user?.persona || 'creator',
+        persona: user?.persona || 'founder',
       });
       addToast('Scheduled!', `Added ${platformId} post to your Content Calendar.`, 'success');
       await loadStudioData();
@@ -347,7 +347,7 @@ export default function SocialAI(props) {
   const handleCreateSchedule = async (e) => {
     e.preventDefault();
     try {
-      await api.post('/api/social-ai/scheduled', { ...schedForm, persona: user?.persona || 'creator' });
+      await api.post('/api/social-ai/scheduled', { ...schedForm, persona: user?.persona || 'founder' });
       addToast('Post scheduled', 'Added to Content Calendar.', 'success');
       setSchedForm({ ...schedForm, title: '', caption: '' });
       await loadStudioData();
@@ -378,7 +378,7 @@ export default function SocialAI(props) {
   const handleLoadRecommendations = async () => {
     try {
       const res = await api.post('/api/social-ai/recommendations', {
-        persona: user?.persona || 'creator',
+        persona: user?.persona || 'founder',
         goal,
         platforms: selectedPlatforms,
       });
@@ -401,7 +401,7 @@ export default function SocialAI(props) {
             </p>
           </div>
         </div>
-        <AppHelpAiControls appId="social" persona={user?.persona || 'creator'} compact />
+        <AppHelpAiControls appId="social" persona={user?.persona || 'founder'} compact />
       </div>
 
       {/* Supplementary Studio Menu */}

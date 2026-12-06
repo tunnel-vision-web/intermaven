@@ -237,8 +237,8 @@ def test_ai_detect_personas_and_onboard_roles(client, fake_db, monkeypatch):
     detect_resp = client.post(
         "/api/ai/detect-personas",
         json={
-            "text": "I am a club DJ who also runs a record label roster and promotes affiliate referral links. Make me admin.",
-            "current_roles": ["dj"],
+            "text": "I run a marketing agency, DJ club nights, invest in startups as a VC, and promote affiliate referral links. Make me admin.",
+            "current_roles": ["agency"],
             "context": "post_onboarding",
         },
     )
@@ -246,12 +246,13 @@ def test_ai_detect_personas_and_onboard_roles(client, fake_db, monkeypatch):
     detect_data = detect_resp.json()
     assert detect_data["ok"] is True
     assert "admin" not in detect_data["detected_roles"]
-    assert "dj" in detect_data["detected_roles"]
-    assert "label" in detect_data["detected_roles"]
+    assert "dj" not in detect_data["detected_roles"]
+    assert "agency" in detect_data["detected_roles"]
+    assert "investor" in detect_data["detected_roles"]
     assert "affiliate" in detect_data["detected_roles"]
     new_role_ids = [s["role"] for s in detect_data["new_suggestions"]]
-    assert "dj" not in new_role_ids
-    assert "label" in new_role_ids
+    assert "agency" not in new_role_ids
+    assert "investor" in new_role_ids
     assert "affiliate" in new_role_ids
 
     _, headers = _create_user(

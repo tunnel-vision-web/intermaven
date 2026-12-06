@@ -86,7 +86,7 @@ async def register(user_data: UserCreate, request: Request, response: Response):
         raise HTTPException(status_code=400, detail="Email already registered")
 
     hashed_password = get_password_hash(user_data.password)
-    default_persona = "founder" if user_data.portal == "business" else "creator"
+    default_persona = "creator" if user_data.portal == "music" else "founder"
 
     raw_roles = list(user_data.roles or [])
     if not raw_roles:

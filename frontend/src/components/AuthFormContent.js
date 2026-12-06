@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth, api } from '../App';
-import { Mail, Lock, User, Phone, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, User, Phone, Eye, EyeOff, Sparkles } from 'lucide-react';
 import { INTERMAVEN_LOGO } from '../imageRegistry';
 import { useRegion } from '../RegionContext';
-import { PERSONAS, getPersonaMeta } from '../data/personasCatalog';
+import { INTERMAVEN_PERSONAS, getPersonaMeta } from '../data/personasCatalog';
 
 const WESTERN_COUNTRIES = [
   'US', 'CA', 'GB', 'IE', 'AU', 'NZ', 'FR', 'DE', 'IT', 'ES', 'NL', 'BE',
@@ -33,11 +33,14 @@ function AuthFormContent({ onSuccess }) {
   const [formError, setFormError] = useState('');
   const [registerStep, setRegisterStep] = useState(1);
 
-  const pendingPersona =
+  const rawPendingPersona =
     (typeof window !== 'undefined' &&
       (new URLSearchParams(location.search).get('persona') ||
         localStorage.getItem('intermaven_pending_persona'))) ||
-    'creator';
+    'founder';
+  const pendingPersona = INTERMAVEN_PERSONAS.some((p) => p.key === rawPendingPersona)
+    ? rawPendingPersona
+    : 'founder';
 
   const [formData, setFormData] = useState({
     email: '',
@@ -53,6 +56,7 @@ function AuthFormContent({ onSuccess }) {
   const [aiGoalText, setAiGoalText] = useState('');
   const [aiDetectLoading, setAiDetectLoading] = useState(false);
   const [aiSuggestions, setAiSuggestions] = useState([]);
+  const [aiGuideMessage, setAiGuideMessage] = useState('');
 
   useEffect(() => {
     setRegisterStep(1);
@@ -91,9 +95,14 @@ function AuthFormContent({ onSuccess }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
     if (name === 'persona') {
-      const meta = getPersonaMeta(value);
-      setFormData({ ...formData, persona: value, portal: meta.portal });
-      setSelectedRoles((prev) => [value, ...prev.filter((r) => r !== value)]);
+      if (value === 'guide_me') {
+        setFormData({ ...formData, persona: 'guide_me', portal: 'business' });
+        setSelectedRoles((prev) => prev.filter((r) => r !== 'guide_me'));
+      } else {
+        const meta = getPersonaMeta(value);
+        setFormData({ ...formData, persona: value, portal: meta.portal });
+        setSelectedRoles((prev) => [value, ...prev.filter((r) => r !== value && r !== 'guide_me')]);
+      }
     } else {
       setFormData({ ...formData, [name]: value });
     }
@@ -229,12 +238,16 @@ function AuthFormContent({ onSuccess }) {
 
     setLoading(true);
     try {
+      const validSelectedRoles = selectedRoles.filter((r) => r && r !== 'guide_me');
+      const resolvedPrimaryPersona =
+        validSelectedRoles[0] ||
+        (formData.persona && formData.persona !== 'guide_me' ? formData.persona : 'founder');
       const result = isLogin
         ? await login(formData.email.trim(), formData.password)
         : await register({
             ...formData,
-            roles: selectedRoles.length > 0 ? selectedRoles : [formData.persona],
-            persona: selectedRoles[0] || formData.persona,
+            roles: validSelectedRoles.length > 0 ? validSelectedRoles : [resolvedPrimaryPersona],
+            persona: resolvedPrimaryPersona,
             email: formData.email.trim(),
             terms_accepted: acceptedTerms,
             privacy_accepted: acceptedTerms,
@@ -716,33 +729,50 @@ function AuthFormContent({ onSuccess }) {
                       data-testid="persona-select"
                       style={{ background: '#0d1117', color: '#e6edf3' }}
                     >
-                      <optgroup label="Creative & Media (TuneMavens)">
-                        {PERSONAS.filter((p) => p.side === 'creative').map((p) => (
-                          <option key={p.key} value={p.key}>
-                            {p.label} — {p.subtitle}
-                          </option>
-                        ))}
-                      </optgroup>
                       <optgroup label="Business & Enterprise (Intermaven)">
-                        {PERSONAS.filter((p) => p.side === 'business').map((p) => (
+                        {INTERMAVEN_PERSONAS.map((p) => (
                           <option key={p.key} value={p.key}>
                             {p.label} — {p.subtitle}
                           </option>
                         ))}
                       </optgroup>
+                      <option value="guide_me">
+                        ✨ Guide me — Let Maven AI recommend my persona
+                      </option>
                     </select>
                   </div>
 
-                  {/* AI Multi-Persona Detection Assistant */}
-                  <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(34,211,238,0.06)', border: '1px solid rgba(34,211,238,0.25)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#22d3ee', marginBottom: '6px' }}>
-                      Do you wear multiple hats? (Optional AI Assist)
+                  {/* Maven AI Persona Guide / Multi-Persona Detection Assistant */}
+                  <div
+                    style={{
+                      padding: '10px',
+                      borderRadius: '8px',
+                      background: formData.persona === 'guide_me' ? 'rgba(34,211,238,0.12)' : 'rgba(34,211,238,0.06)',
+                      border: formData.persona === 'guide_me' ? '1px solid rgba(34,211,238,0.55)' : '1px solid rgba(34,211,238,0.25)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, color: '#22d3ee', marginBottom: '6px' }}>
+                      <Sparkles size={13} />
+                      <span>
+                        {formData.persona === 'guide_me'
+                          ? 'Maven AI Guide — Tell me what you do and I will pick for you'
+                          : 'Do you wear multiple hats? (Optional AI Assist)'}
+                      </span>
                     </div>
+                    {formData.persona === 'guide_me' && (
+                      <div style={{ fontSize: '11px', color: '#cbd5e1', marginBottom: '8px', lineHeight: 1.4 }}>
+                        Share your business, role, or goals below — Maven AI will recommend your best-fit Intermaven persona(s) and workspace tools.
+                      </div>
+                    )}
                     <div style={{ display: 'flex', gap: '6px' }}>
                       <input
                         type="text"
                         className="form-input"
-                        placeholder="e.g. I DJ events and also run a record label..."
+                        placeholder={
+                          formData.persona === 'guide_me'
+                            ? 'e.g. I run a retail shop and want POS + customer email outreach...'
+                            : 'e.g. I run an agency and also invest in startups...'
+                        }
                         value={aiGoalText}
                         onChange={(e) => setAiGoalText(e.target.value)}
                         style={{ fontSize: '12px', flex: 1 }}
@@ -752,19 +782,36 @@ function AuthFormContent({ onSuccess }) {
                         disabled={aiDetectLoading || !aiGoalText.trim()}
                         onClick={async () => {
                           setAiDetectLoading(true);
+                          setAiGuideMessage('');
                           try {
                             const res = await api.post('/api/ai/detect-personas', {
                               text: aiGoalText.trim(),
-                              current_roles: selectedRoles,
-                              context: 'onboarding',
+                              current_roles: selectedRoles.filter((r) => r !== 'guide_me'),
+                              context: formData.persona === 'guide_me' ? 'guided_onboarding' : 'onboarding',
                             });
                             const sug = res.data?.suggestions || [];
                             setAiSuggestions(sug);
                             if (sug.length > 0) {
-                              setSelectedRoles((prev) => [...new Set([...prev, ...sug.map((s) => s.role)])]);
+                              const recommendedKeys = sug.map((s) => s.role);
+                              setSelectedRoles((prev) => [
+                                ...new Set([
+                                  ...prev.filter((r) => r !== 'guide_me'),
+                                  ...recommendedKeys,
+                                ]),
+                              ]);
+                              if (formData.persona === 'guide_me') {
+                                setAiGuideMessage(
+                                  `Maven AI recommends ${getPersonaMeta(recommendedKeys[0]).label} as your primary persona. You can adjust below or continue.`
+                                );
+                              }
+                            } else {
+                              setAiGuideMessage(
+                                'Maven AI could not match a specific persona yet — try mentioning if you are a founder, merchant/retailer, agency, corporate brand, investor, or affiliate partner.'
+                              );
                             }
                           } catch (err) {
                             console.error('AI persona detection failed:', err);
+                            setAiGuideMessage('Maven AI is temporarily unavailable. You can pick a persona above or continue with Founders & SMEs.');
                           } finally {
                             setAiDetectLoading(false);
                           }
@@ -781,9 +828,14 @@ function AuthFormContent({ onSuccess }) {
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        {aiDetectLoading ? '...' : 'Detect'}
+                        {aiDetectLoading ? '...' : formData.persona === 'guide_me' ? 'Ask Maven' : 'Detect'}
                       </button>
                     </div>
+                    {aiGuideMessage && (
+                      <div style={{ marginTop: '8px', fontSize: '11px', color: '#67e8f9', lineHeight: 1.4 }}>
+                        {aiGuideMessage}
+                      </div>
+                    )}
                     {aiSuggestions.length > 0 && (
                       <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         {aiSuggestions.map((s) => {
@@ -797,7 +849,7 @@ function AuthFormContent({ onSuccess }) {
                                   setSelectedRoles((prev) =>
                                     checked
                                       ? prev.filter((r) => r !== s.role)
-                                      : [...prev, s.role]
+                                      : [...prev.filter((r) => r !== 'guide_me'), s.role]
                                   );
                                 }}
                               />

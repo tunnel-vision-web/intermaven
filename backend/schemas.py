@@ -7,7 +7,7 @@ class UserCreate(BaseModel):
     first_name: str
     last_name: Optional[str] = ""
     phone: Optional[str] = ""
-    portal: Optional[str] = "music"
+    portal: Optional[str] = "business"
     persona: Optional[str] = None
     secondary_personas: Optional[List[str]] = None
     roles: Optional[List[str]] = None
@@ -61,9 +61,9 @@ class UserResponse(BaseModel):
     preferred_channel: Optional[str] = "email"
     admin_role: Optional[str] = None
     is_admin: bool = False
-    persona: Optional[str] = "creator"
+    persona: Optional[str] = "founder"
     secondary_personas: List[str] = []
-    role: str = "creator"
+    role: str = "founder"
     roles: List[str] = []
 
 class TokenResponse(BaseModel):

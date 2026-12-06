@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../App';
 import FlatIcon from './FlatIcon';
 import AppHelpAiControls from './AppHelpAiControls';
-import { PERSONAS } from '../data/personasCatalog';
+import { INTERMAVEN_PERSONAS } from '../data/personasCatalog';
 import { Sparkles, Trash2, Send, Eye, Upload, BarChart2, RefreshCw } from 'lucide-react';
 
 export default function CRMPanel({ user }) {
@@ -20,7 +20,7 @@ export default function CRMPanel({ user }) {
     name: '',
     subject: '',
     body: '',
-    segment: user?.persona || 'creator',
+    segment: user?.persona || 'founder',
     cta_label: 'Explore Now',
     cta_url: '/dashboard',
   });
@@ -59,7 +59,7 @@ export default function CRMPanel({ user }) {
     setRecommending(true);
     try {
       const res = await api.post('/api/crm/smart-recommend', {
-        persona: campForm.segment === 'all' ? (user?.persona || 'creator') : campForm.segment,
+        persona: campForm.segment === 'all' ? (user?.persona || 'founder') : campForm.segment,
         goal: 'engagement',
       });
       const rec = res.data?.recommendation || res.data;
@@ -208,7 +208,7 @@ export default function CRMPanel({ user }) {
             </p>
           </div>
         </div>
-        <AppHelpAiControls appId="crm" persona={user?.persona || 'creator'} compact />
+        <AppHelpAiControls appId="crm" persona={user?.persona || 'founder'} compact />
       </div>
 
       {/* Intelligence Strip */}
@@ -279,7 +279,7 @@ export default function CRMPanel({ user }) {
             </div>
             <select value={campForm.segment} onChange={(e) => setCampForm({ ...campForm, segment: e.target.value })} style={{ padding: '10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.14)', background: '#161b22', color: '#fff' }}>
               <option value="all">All Ecosystem Users</option>
-              {PERSONAS.map((p) => (
+              {INTERMAVEN_PERSONAS.map((p) => (
                 <option key={p.key} value={p.key}>Persona: {p.label}</option>
               ))}
             </select>

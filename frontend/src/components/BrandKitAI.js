@@ -96,7 +96,7 @@ export default function BrandKitAI(props) {
         industry: industry.trim(),
         audience: audience.trim(),
         vibe,
-        persona: user?.persona || 'creator',
+        persona: user?.persona || 'founder',
         keywords: selectedKeywords,
         extra,
       });
@@ -121,7 +121,7 @@ export default function BrandKitAI(props) {
         industry,
         audience,
         vibe,
-        persona: user?.persona || 'creator',
+        persona: user?.persona || 'founder',
         keywords: selectedKeywords,
         result: kit,
       });
@@ -167,7 +167,7 @@ export default function BrandKitAI(props) {
             </p>
           </div>
         </div>
-        <AppHelpAiControls appId="brandkit" persona={user?.persona || 'creator'} compact />
+        <AppHelpAiControls appId="brandkit" persona={user?.persona || 'founder'} compact />
       </div>
 
       {/* Supplementary Studio Menu */}

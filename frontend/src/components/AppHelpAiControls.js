@@ -4,7 +4,7 @@ import { api } from '../App';
 import { getHelpArticleForApp } from '../data/helpArticles';
 import FlatIcon from './FlatIcon';
 
-export default function AppHelpAiControls({ appId = 'overview', persona = 'creator', compact = false }) {
+export default function AppHelpAiControls({ appId = 'overview', persona = 'founder', compact = false }) {
   const navigate = useNavigate();
   const article = getHelpArticleForApp(appId);
 
