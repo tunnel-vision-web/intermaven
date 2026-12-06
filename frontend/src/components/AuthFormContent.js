@@ -737,7 +737,7 @@ function AuthFormContent({ onSuccess }) {
                         ))}
                       </optgroup>
                       <option value="guide_me">
-                        ✨ Guide me — Let Maven AI recommend my persona
+                        ✦ Guide me — Let Maven AI recommend my persona
                       </option>
                     </select>
                   </div>
